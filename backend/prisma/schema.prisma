@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,238 +7,360 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Rol {
+enum Role {
   SUPERADMIN
   ADMIN
-  DOCENTE
-  ESTUDIANTE
+  TEACHER    @map("DOCENTE")
+  STUDENT    @map("ESTUDIANTE")
+
+  @@map("Rol")
 }
 
-enum Periodo {
-  SEMANAL
-  QUINCENAL
+enum AgendaPeriod {
+  WEEKLY   @map("SEMANAL")
+  BIWEEKLY @map("QUINCENAL")
+
+  @@map("Periodo")
 }
 
-enum TipoNotificacion {
+enum ActivityType {
+  MATERIALS @map("MATERIALES")
+  EXERCISE  @map("EJERCICIO")
+  PRACTICE  @map("PRACTICA")
+  OTHER     @map("OTRO")
+
+  @@map("TipoActividad")
+}
+
+enum AnnouncementAudience {
+  ALL      @map("TODOS")
+  TEACHERS @map("DOCENTES")
+
+  @@map("AudienciaAnuncio")
+}
+
+enum NotificationType {
   AGENDA
-  ANUNCIO
-  MENSAJE
+  ANNOUNCEMENT @map("ANUNCIO")
+  MESSAGE      @map("MENSAJE")
+
+  @@map("TipoNotificacion")
 }
 
-model Usuario {
-  id           Int      @id @default(autoincrement())
-  codigo       String   @unique
-  nombre       String
-  apellido     String
-  email        String   @unique
-  passwordHash String
-  rol          Rol
-  activo       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+model User {
+  id                 Int      @id @default(autoincrement())
+  code               String   @unique @map("codigo")
+  nationalId         String?  @unique @map("cedula")
+  firstName          String   @map("nombre")
+  lastName           String   @map("apellido")
+  email              String   @unique
+  passwordHash       String   @map("passwordHash")
+  role               Role     @map("rol")
+  isActive           Boolean  @default(true) @map("activo")
+  mustChangePassword Boolean  @default(false) @map("debeCambiarPassword")
+  createdAt          DateTime @default(now()) @map("createdAt")
+  updatedAt          DateTime @updatedAt @map("updatedAt")
 
-  gruposComoDocente       DocenteGrupo[]
-  asignaturasComoDocente  DocenteAsignatura[]
-  gruposComoEstudiante    EstudianteGrupo[]
-  agendasCreadas          Agenda[]             @relation("AgendaDocente")
-  agendasAsignadas        AgendaEstudiante[]
-  anunciosCreados         Anuncio[]
-  conversaciones          ConversacionUsuario[]
-  mensajesEnviados        Mensaje[]            @relation("MensajeRemitente")
-  lecturas                MensajeLectura[]
-  notificaciones          Notificacion[]
-  bitacora                Bitacora[]
+  teacherGroups     TeacherGroup[]
+  teacherSubjects   TeacherSubject[]
+  studentGroups     StudentGroup[]
+  scheduleBlocks    ScheduleBlock[]
+  agendasCreated    Agenda[]                  @relation("AgendaTeacher")
+  announcements     Announcement[]
+  announcementReads AnnouncementRead[]
+  conversations     ConversationParticipant[]
+  messagesSent      Message[]                 @relation("MessageSender")
+  messageReads      MessageRead[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
 
+  @@index([role, isActive])
   @@map("usuarios")
 }
 
-model Grupo {
-  id     Int     @id @default(autoincrement())
-  nombre String  @unique
-  activo Boolean @default(true)
+model Group {
+  id       Int     @id @default(autoincrement())
+  grade    String  @map("grado")
+  section  String  @map("seccion")
+  name     String  @unique @map("nombre")
+  isActive Boolean @default(true) @map("activo")
 
-  docentes    DocenteGrupo[]
-  estudiantes EstudianteGrupo[]
-  agendas     AgendaGrupo[]
+  teachers       TeacherGroup[]
+  students       StudentGroup[]
+  scheduleBlocks ScheduleBlock[]
+  agendaCells    AgendaCell[]
+  agendaNotes    AgendaGroupNote[]
 
+  @@unique([grade, section])
   @@map("grupos")
 }
 
-model Asignatura {
-  id          Int     @id @default(autoincrement())
-  nombre      String  @unique
-  descripcion String?
-  activo      Boolean @default(true)
+model Subject {
+  id       Int     @id @default(autoincrement())
+  name     String  @unique @map("nombre")
+  isActive Boolean @default(true) @map("activo")
 
-  docentes DocenteAsignatura[]
-  agendas  Agenda[]
+  teachers       TeacherSubject[]
+  scheduleBlocks ScheduleBlock[]
+  agendaCells    AgendaCell[]
 
   @@map("asignaturas")
 }
 
-model DocenteGrupo {
-  docenteId Int
-  grupoId   Int
+model TeacherGroup {
+  teacherId Int @map("docenteId")
+  groupId   Int @map("grupoId")
 
-  docente Usuario @relation(fields: [docenteId], references: [id], onDelete: Cascade)
-  grupo   Grupo   @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  teacher User  @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Restrict)
 
-  @@id([docenteId, grupoId])
+  @@id([teacherId, groupId])
   @@map("docentes_grupos")
 }
 
-model DocenteAsignatura {
-  docenteId    Int
-  asignaturaId Int
+model TeacherSubject {
+  teacherId Int @map("docenteId")
+  subjectId Int @map("asignaturaId")
 
-  docente    Usuario    @relation(fields: [docenteId], references: [id], onDelete: Cascade)
-  asignatura Asignatura @relation(fields: [asignaturaId], references: [id], onDelete: Cascade)
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
 
-  @@id([docenteId, asignaturaId])
+  @@id([teacherId, subjectId])
   @@map("docentes_asignaturas")
 }
 
-model EstudianteGrupo {
-  estudianteId Int
-  grupoId      Int
+model StudentGroup {
+  studentId Int @map("estudianteId")
+  groupId   Int @map("grupoId")
 
-  estudiante Usuario @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
-  grupo      Grupo   @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  student User  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Restrict)
 
-  @@id([estudianteId, grupoId])
+  @@id([studentId, groupId])
   @@map("estudiantes_grupos")
 }
 
+model ScheduleBlock {
+  id          Int      @id @default(autoincrement())
+  teacherId   Int      @map("docenteId")
+  groupId     Int      @map("grupoId")
+  subjectId   Int      @map("asignaturaId")
+  dayOfWeek   Int      @map("diaSemana")
+  blockNumber Int      @map("bloque")
+  createdAt   DateTime @default(now()) @map("createdAt")
+  updatedAt   DateTime @updatedAt @map("updatedAt")
+
+  teacher User    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  group   Group   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@unique([teacherId, dayOfWeek, blockNumber])
+  @@unique([groupId, dayOfWeek, blockNumber])
+  @@index([teacherId])
+  @@index([groupId])
+  @@map("horarios_bloques")
+}
+
 model Agenda {
-  id             Int      @id @default(autoincrement())
-  docenteId      Int
-  asignaturaId   Int
-  periodo        Periodo
-  actividades    String
-  fechaInicio    DateTime
-  fechaFin       DateTime
-  observaciones  String?
-  publicada      Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id          Int          @id @default(autoincrement())
+  teacherId   Int          @map("docenteId")
+  period      AgendaPeriod @map("periodo")
+  startDate   DateTime     @map("fechaInicio") @db.Date
+  endDate     DateTime     @map("fechaFin") @db.Date
+  isPublished Boolean      @default(false) @map("publicada")
+  notifiedAt  DateTime?    @map("notificadoAt")
+  createdAt   DateTime     @default(now()) @map("createdAt")
+  updatedAt   DateTime     @updatedAt @map("updatedAt")
 
-  docente    Usuario            @relation("AgendaDocente", fields: [docenteId], references: [id])
-  asignatura Asignatura         @relation(fields: [asignaturaId], references: [id])
-  grupos     AgendaGrupo[]
-  estudiantes AgendaEstudiante[]
+  teacher User              @relation("AgendaTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  cells   AgendaCell[]
+  notes   AgendaGroupNote[]
 
+  @@unique([teacherId, startDate, endDate])
+  @@index([startDate, endDate])
   @@map("agendas")
 }
 
-model AgendaGrupo {
-  agendaId Int
-  grupoId  Int
+model AgendaCell {
+  id           Int          @id @default(autoincrement())
+  agendaId     Int          @map("agendaId")
+  groupId      Int          @map("grupoId")
+  subjectId    Int          @map("asignaturaId")
+  date         DateTime     @map("fecha") @db.Date
+  blockNumber  Int          @map("bloque")
+  blockSpan    Int          @default(1) @map("duracionBloques")
+  activityType ActivityType @default(OTHER) @map("tipoActividad")
+  description  String       @map("descripcion")
+  createdAt    DateTime     @default(now()) @map("createdAt")
+  updatedAt    DateTime     @updatedAt @map("updatedAt")
+
+  agenda  Agenda  @relation(fields: [agendaId], references: [id], onDelete: Cascade)
+  group   Group   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@unique([agendaId, date, blockNumber])
+  @@index([groupId, date])
+  @@map("agendas_celdas")
+}
+
+model AgendaGroupNote {
+  id        Int      @id @default(autoincrement())
+  agendaId  Int      @map("agendaId")
+  groupId   Int      @map("grupoId")
+  note      String   @map("nota")
+  createdAt DateTime @default(now()) @map("createdAt")
+  updatedAt DateTime @updatedAt @map("updatedAt")
 
   agenda Agenda @relation(fields: [agendaId], references: [id], onDelete: Cascade)
-  grupo  Grupo  @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Restrict)
 
-  @@id([agendaId, grupoId])
-  @@map("agendas_grupos")
+  @@unique([agendaId, groupId])
+  @@map("agendas_notas")
 }
 
-model AgendaEstudiante {
-  agendaId     Int
-  estudianteId Int
+model Announcement {
+  id             Int                  @id @default(autoincrement())
+  authorId       Int                  @map("autorId")
+  title          String               @map("titulo")
+  content        String               @map("contenido")
+  audience       AnnouncementAudience @default(ALL) @map("audiencia")
+  attachmentUrl  String?              @map("archivoUrl")
+  attachmentName String?              @map("archivoNombre")
+  attachmentMime String?              @map("archivoTipo")
+  attachmentSize Int?                 @map("archivoTamano")
+  isPublished    Boolean              @default(false) @map("publicado")
+  createdAt      DateTime             @default(now()) @map("fechaCreacion")
+  updatedAt      DateTime             @updatedAt @map("updatedAt")
+  publishedAt    DateTime?            @map("fechaPublicacion")
+  expiresAt      DateTime?            @map("fechaRetiro") @db.Date
+  notifiedAt     DateTime?            @map("notificadoAt")
 
-  agenda     Agenda  @relation(fields: [agendaId], references: [id], onDelete: Cascade)
-  estudiante Usuario @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  author User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  reads  AnnouncementRead[]
 
-  @@id([agendaId, estudianteId])
-  @@map("agendas_estudiantes")
-}
-
-model Anuncio {
-  id               Int       @id @default(autoincrement())
-  autorId          Int
-  titulo           String
-  contenido        String
-  publicado        Boolean   @default(false)
-  fechaCreacion    DateTime  @default(now())
-  fechaPublicacion DateTime?
-  fechaRetiro      DateTime?
-
-  autor Usuario @relation(fields: [autorId], references: [id])
-
+  @@index([isPublished, audience, publishedAt])
   @@map("anuncios")
 }
 
-model Conversacion {
-  id        Int      @id @default(autoincrement())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model AnnouncementRead {
+  announcementId Int      @map("anuncioId")
+  userId         Int      @map("usuarioId")
+  readAt         DateTime @default(now()) @map("leidoAt")
 
-  participantes ConversacionUsuario[]
-  mensajes      Mensaje[]
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, userId])
+  @@map("anuncios_lectura")
+}
+
+model Conversation {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("createdAt")
+  updatedAt DateTime @updatedAt @map("updatedAt")
+
+  participants ConversationParticipant[]
+  messages     Message[]
 
   @@map("conversaciones")
 }
 
-model ConversacionUsuario {
-  conversacionId Int
-  usuarioId      Int
+model ConversationParticipant {
+  conversationId Int @map("conversacionId")
+  userId         Int @map("usuarioId")
 
-  conversacion Conversacion @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  usuario      Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  @@id([conversacionId, usuarioId])
+  @@id([conversationId, userId])
   @@map("conversaciones_usuarios")
 }
 
-model Mensaje {
-  id             Int      @id @default(autoincrement())
-  conversacionId Int
-  remitenteId    Int
-  contenido      String
-  createdAt      DateTime @default(now())
+model Message {
+  id             Int       @id @default(autoincrement())
+  conversationId Int       @map("conversacionId")
+  senderId       Int       @map("remitenteId")
+  content        String?   @map("contenido")
+  attachmentUrl  String?   @map("archivoUrl")
+  attachmentName String?   @map("archivoNombre")
+  attachmentMime String?   @map("archivoTipo")
+  attachmentSize Int?      @map("archivoTamano")
+  createdAt      DateTime  @default(now()) @map("createdAt")
+  updatedAt      DateTime  @updatedAt @map("updatedAt")
+  editedAt       DateTime? @map("editadoAt")
+  deletedAt      DateTime? @map("eliminadoAt")
 
-  conversacion Conversacion     @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  remitente    Usuario          @relation("MensajeRemitente", fields: [remitenteId], references: [id])
-  lecturas     MensajeLectura[]
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User          @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  reads        MessageRead[]
 
+  @@index([conversationId, createdAt])
   @@map("mensajes")
 }
 
-model MensajeLectura {
-  mensajeId Int
-  usuarioId Int
-  leidoAt   DateTime?
+model MessageRead {
+  messageId Int       @map("mensajeId")
+  userId    Int       @map("usuarioId")
+  readAt    DateTime? @map("leidoAt")
 
-  mensaje Mensaje @relation(fields: [mensajeId], references: [id], onDelete: Cascade)
-  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  @@id([mensajeId, usuarioId])
+  @@id([messageId, userId])
+  @@index([userId, readAt])
   @@map("mensajes_lectura")
 }
 
-model Notificacion {
-  id        Int               @id @default(autoincrement())
-  usuarioId Int
-  tipo      TipoNotificacion
-  titulo    String
-  mensaje   String
-  leida     Boolean           @default(false)
-  createdAt DateTime          @default(now())
+model Notification {
+  id          Int              @id @default(autoincrement())
+  userId      Int              @map("usuarioId")
+  type        NotificationType @map("tipo")
+  referenceId Int?             @map("referenciaId")
+  title       String           @map("titulo")
+  message     String           @map("mensaje")
+  isRead      Boolean          @default(false) @map("leida")
+  createdAt   DateTime         @default(now()) @map("createdAt")
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  @@index([userId, isRead, createdAt])
   @@map("notificaciones")
 }
 
-model Bitacora {
-  id             Int      @id @default(autoincrement())
-  usuarioId      Int
-  accion         String
-  tablaAfectada  String
-  registroId     Int?
-  descripcion    String?
-  fecha          DateTime @default(now())
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("usuarioId")
+  action      String   @map("accion")
+  tableName   String   @map("tablaAfectada")
+  recordId    Int?     @map("registroId")
+  description String?  @map("descripcion")
+  createdAt   DateTime @default(now()) @map("fecha")
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  @@index([userId, action, createdAt])
+  @@index([createdAt])
   @@map("bitacora")
+}
+
+model Setting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique @map("clave")
+  value     String   @map("valor")
+  updatedAt DateTime @updatedAt @map("updatedAt")
+
+  @@map("configuraciones")
+}
+
+model Faq {
+  id        Int      @id @default(autoincrement())
+  question  String   @map("pregunta")
+  answer    String   @map("respuesta")
+  sortOrder Int      @default(0) @map("orden")
+  isActive  Boolean  @default(true) @map("activo")
+  createdAt DateTime @default(now()) @map("createdAt")
+  updatedAt DateTime @updatedAt @map("updatedAt")
+
+  @@index([isActive, sortOrder])
+  @@map("preguntas_frecuentes")
 }
