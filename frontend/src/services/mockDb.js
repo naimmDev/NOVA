@@ -29,6 +29,8 @@ function buildSeed() {
     createdAt: daysFromNow(-5),
     updatedAt: daysFromNow(-5),
   });
+    const slot = (agendaId, dia, bloque, tipo, detalle) => ({ agendaId, dia, bloque, tipo, detalle });
+      const classSlot = (docenteId, dia, bloque, grupoId, asignaturaId) => ({ docenteId, dia, bloque, grupoId, asignaturaId });
   const auditEntry = (id, usuarioId, accion, tablaAfectada, descripcion, days) => ({
     id, usuarioId, accion, tablaAfectada, registroId: null, descripcion, fecha: daysFromNow(-days),
   });
@@ -97,6 +99,33 @@ function buildSeed() {
       { id: 3, autorId: 3, titulo: 'Jornada de limpieza', contenido: 'La jornada ya se realizó. Gracias a todos por participar.', publicado: true, fechaCreacion: daysFromNow(-10), fechaPublicacion: daysFromNow(-10), fechaRetiro: dateFromToday(-2) },
       { id: 4, autorId: 2, titulo: 'Uniforme de educación física', contenido: 'A partir del lunes se usará el uniforme completo en las clases de educación física.\nGracias por su colaboración.', publicado: true, fechaCreacion: daysFromNow(-1), fechaPublicacion: daysFromNow(-1), fechaRetiro: dateFromToday(10) },
     ],
+        // Schedule cells of each agenda: weekday (1 = Monday ... 5 = Friday), block (1-8) and activity type.
+    agendasBloques: [
+      slot(1, 1, 1, 'MATERIALES', 'Repaso de ecuaciones lineales'),
+      slot(1, 3, 3, 'PRACTICA', 'Taller en parejas'),
+      slot(1, 5, 2, 'EJERCICIO', 'Quiz corto de 20 minutos'),
+      slot(2, 2, 2, 'MATERIALES', 'Lectura del cuento y resumen de una página'),
+      slot(2, 4, 3, 'PRACTICA', 'Debate en clase sobre el final'),
+      slot(3, 1, 1, 'SIN_ASIGNACION', 'Introducción a funciones'),
+      slot(4, 2, 4, 'PRACTICA', 'Práctica oral: presentación personal de 2 minutos'),
+      slot(4, 4, 4, 'PRACTICA', 'Práctica oral: presentación personal de 2 minutos'),
+      slot(5, 3, 5, 'EJERCICIO', 'Informe del laboratorio'),
+      slot(6, 2, 2, 'MATERIALES', 'Vocabulario de la unidad 3'),
+      slot(6, 4, 2, 'EJERCICIO', 'Ejercicios del libro'),
+      slot(7, 2, 1, 'MATERIALES', 'Repaso general'),
+      slot(7, 4, 2, 'EJERCICIO', 'Evaluación (fecha por confirmar)'),
+    ],
+        // Base timetable assigned by the administration: who teaches which group and subject in each block.
+    horarioDocente: [
+      classSlot(4, 1, 1, 1, 1), classSlot(4, 1, 2, 2, 1), classSlot(4, 2, 1, 1, 1), classSlot(4, 2, 3, 2, 1),
+      classSlot(4, 3, 2, 1, 1), classSlot(4, 3, 4, 2, 1), classSlot(4, 4, 1, 2, 1), classSlot(4, 4, 3, 1, 1),
+      classSlot(4, 5, 2, 1, 1), classSlot(4, 5, 5, 2, 1),
+      classSlot(5, 1, 1, 2, 2), classSlot(5, 1, 3, 3, 3), classSlot(5, 2, 2, 3, 2), classSlot(5, 2, 4, 2, 3),
+      classSlot(5, 3, 1, 3, 2), classSlot(5, 4, 2, 2, 2), classSlot(5, 4, 5, 3, 3), classSlot(5, 5, 1, 2, 3),
+      classSlot(6, 1, 2, 1, 4), classSlot(6, 2, 3, 3, 4), classSlot(6, 3, 3, 1, 4),
+      classSlot(6, 4, 4, 3, 4), classSlot(6, 5, 3, 1, 4), classSlot(6, 5, 6, 3, 4),
+    ],
+
     conversaciones: [
       { id: 1, createdAt: minutesFromNow(-180), updatedAt: minutesFromNow(-149) },
       { id: 2, createdAt: daysFromNow(-1), updatedAt: daysFromNow(-1) },
@@ -137,7 +166,10 @@ function buildSeed() {
 function loadDb() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored?.usuarios && stored?.mensajesLectura) return stored;
+            if (stored?.usuarios && stored?.mensajesLectura && stored?.agendasBloques) {
+      stored.horarioDocente ??= buildSeed().horarioDocente;
+      return stored;
+    }
   } catch {
     /* no previous data, or storage unavailable */
   }
