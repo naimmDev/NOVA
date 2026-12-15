@@ -1,85 +1,118 @@
 import { useState } from 'react';
 import AgendaCard from './AgendaCard';
 import EmptyState from '../../components/EmptyState';
+import Icon from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
-import SearchBox from '../../components/SearchBox';
-import FormField from '../../components/FormField';
+import ScheduleGrid from '../../components/ScheduleGrid';
+import { useToast } from '../../components/ToastProvider';
+import { useAsyncData } from '../../hooks/useAsyncData';
 import { useDbVersion } from '../../hooks/useDbVersion';
-import { getAgendaTiming, getAgendasForStudent } from '../../services/agendaService';
-import { PERIOD_LABELS, toDateOnly } from '../../utils/formatters';
+import { getStudentWeek } from '../../services/agendaService';
+
+import { RECESS_AFTER_BLOCK, WEEKDAYS, addDays, formatDate, getWeekStart } from '../../utils/formatters';
+import { downloadScheduleImage } from '../../utils/scheduleImage';
 import { useAuth } from '../auth/AuthContext';
 
-const TABS = [
-  { id: 'ALL', label: 'Todas' },
-  { id: 'CURRENT', label: 'Vigentes' },
-  { id: 'UPCOMING', label: 'Próximas' },
-  { id: 'PAST', label: 'Anteriores' },
-];
+const DAYS_PER_WEEK = 7;
 
 export default function StudentAgendaPage() {
-  useDbVersion();
+  const version = useDbVersion();
   const { user } = useAuth();
-  const [tab, setTab] = useState('ALL');
-  const [query, setQuery] = useState('');
-  const [subjectId, setSubjectId] = useState('');
-  const [period, setPeriod] = useState('');
-  const [day, setDay] = useState('');
+  const showToast = useToast();
+  const [weekStart, setWeekStart] = useState(() => getWeekStart());
+  const { data, loading, error, reload } = useAsyncData(() => getStudentWeek(user, weekStart), [user.id, weekStart, version]);
 
-  const agendas = getAgendasForStudent(user);
-  const subjects = [...new Map(agendas.map((agenda) => [agenda.asignatura?.id, agenda.asignatura])).values()]
-    .filter(Boolean);
-  const text = query.trim().toLowerCase();
+  const weekLabel = `${formatDate(weekStart)} – ${formatDate(addDays(weekStart, WEEKDAYS.length - 1))}`;
+  const moveWeek = (weeks) => setWeekStart((current) => addDays(current, weeks * DAYS_PER_WEEK));
 
-  const visible = agendas.filter((agenda) => {
-    if (tab !== 'ALL' && getAgendaTiming(agenda) !== tab) return false;
-    if (subjectId && agenda.asignaturaId !== Number(subjectId)) return false;
-    if (period && agenda.periodo !== period) return false;
-    if (day && !(toDateOnly(agenda.fechaInicio) <= day && day <= toDateOnly(agenda.fechaFin))) return false;
-    return !text || `${agenda.actividades} ${agenda.observaciones ?? ''} ${agenda.asignatura?.nombre ?? ''}`.toLowerCase().includes(text);
-  });
+  const handleDownload = async () => {
+    try {
+      await downloadScheduleImage({ title: 'NOVA · Mi horario', subtitle: weekLabel, weekStart, cells: data.cells });
+    } catch {
+      showToast('No se pudo descargar la imagen. Intenta de nuevo.');
+    }
+  };
+
+  let content;
+  if (!data && loading) {
+    content = <div className="empty">Cargando horario…</div>;
+  } else if (!data) {
+    content = (
+      <div className="empty">
+        <b>{error}</b>
+        <button type="button" className="btn ghost sm" onClick={reload}>Reintentar</button>
+      </div>
+    );
+  } else if (!data.hasAgendas) {
+    content = (
+      <EmptyState title="Aún no tienes horario">
+        Cuando un docente publique una agenda para ti, aparecerá aquí.
+      </EmptyState>
+    );
+  } else {
+    content = (
+      <>
+        {error && <p className="alert sched-alert" role="alert">{error}</p>}
+        <ScheduleGrid weekStart={weekStart} cells={data.cells} recessAfter={RECESS_AFTER_BLOCK} />
+        {data.notes.length > 0 && (
+          <div className="sched-extra">
+            <h3>Notas de tus docentes</h3>
+            <ul className="sched-notes">
+              {data.notes.map((note) => (
+                <li key={note.id}><b>{note.subject}:</b> {note.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {data.unscheduled.length > 0 && (
+          <div className="sched-extra">
+            <h3>Otras actividades de la semana</h3>
+            <div className="agenda-grid">
+              {data.unscheduled.map((agenda) => <AgendaCard key={agenda.id} agenda={agenda} showTeacher />)}
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
-      <PageHeader title="Mi agenda" description="Las actividades que tus docentes publicaron para ti, por período y fecha." />
+      <PageHeader
+        title="Mi horario"
+        description="Tu horario semanal con las actividades que publican tus docentes."
+        action={
+          <div className="sched-actions no-print">
+            <button type="button" className="btn ghost sm" onClick={handleDownload} disabled={!data?.hasAgendas}>
+              <Icon name="download" /> Descargar PNG
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => window.print()} disabled={!data?.hasAgendas}>
+              <Icon name="printer" /> Imprimir
+            </button>
+          </div>
+        }
+      />
       <div className="card">
         <div className="toolbar">
-          <div className="tabs">
-            {TABS.map((item) => (
-              <button key={item.id} type="button" className={item.id === tab ? 'on' : ''} onClick={() => setTab(item.id)}>
-                {item.label}
-              </button>
-            ))}
+          <div className="sched-nav">
+            <button type="button" className="icon-btn no-print" onClick={() => moveWeek(-1)} aria-label="Semana anterior">
+              <Icon name="back" />
+            </button>
+            <b aria-live="polite">{weekLabel}</b>
+            <button type="button" className="icon-btn no-print" onClick={() => moveWeek(1)} aria-label="Semana siguiente">
+              <Icon name="next" />
+            </button>
           </div>
-          <SearchBox value={query} onChange={setQuery} placeholder="Buscar en mi agenda" />
+          <button
+            type="button"
+            className="btn ghost sm no-print"
+            onClick={() => setWeekStart(getWeekStart())}
+            disabled={weekStart === getWeekStart()}
+          >
+            Hoy
+          </button>
         </div>
-        <div className="filters">
-          <FormField label="Asignatura" htmlFor="filter-subject">
-            <select id="filter-subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
-              <option value="">Todas</option>
-              {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.nombre}</option>)}
-            </select>
-          </FormField>
-          <FormField label="Período" htmlFor="filter-period">
-            <select id="filter-period" value={period} onChange={(event) => setPeriod(event.target.value)}>
-              <option value="">Todos</option>
-              {Object.entries(PERIOD_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </FormField>
-          <FormField label="Ver un día" htmlFor="filter-day">
-            <input id="filter-day" type="date" value={day} onChange={(event) => setDay(event.target.value)} />
-          </FormField>
-          {day && <button type="button" className="btn ghost sm" onClick={() => setDay('')}>Quitar fecha</button>}
-        </div>
-        {visible.length ? (
-          <div className="agenda-grid">
-            {visible.map((agenda) => <AgendaCard key={agenda.id} agenda={agenda} showTeacher />)}
-          </div>
-        ) : (
-          <EmptyState title={agendas.length ? 'Sin resultados' : 'Aún no tienes agendas'}>
-            {agendas.length ? 'Prueba con otros filtros.' : 'Cuando un docente publique una agenda para ti, aparecerá aquí.'}
-          </EmptyState>
-        )}
-        <div className="foot">{visible.length} {visible.length === 1 ? 'agenda' : 'agendas'}</div>
+        {content}
       </div>
     </>
   );

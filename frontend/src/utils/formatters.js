@@ -67,3 +67,34 @@ export const getFullName = (user) => (user ? `${user.nombre} ${user.apellido}` :
 
 export const getInitials = (user) =>
   ((user?.nombre?.[0] ?? '') + (user?.apellido?.[0] ?? '')).toUpperCase();
+
+// ---------- Weekly schedule ----------
+export const WEEKDAYS = [
+  { id: 1, short: 'Lun', label: 'Lunes' },
+  { id: 2, short: 'Mar', label: 'Martes' },
+  { id: 3, short: 'Mié', label: 'Miércoles' },
+  { id: 4, short: 'Jue', label: 'Jueves' },
+  { id: 5, short: 'Vie', label: 'Viernes' },
+];
+
+export const BLOCK_COUNT = 8;
+export const RECESS_AFTER_BLOCK = 4;
+export const ACTIVITY_TYPES = {
+  MATERIALES: 'Materiales',
+  EJERCICIO: 'Ejercicio / Evaluación',
+  PRACTICA: 'Práctica / Taller',
+  SIN_ASIGNACION: 'Sin asignación / Tema nuevo',
+};
+
+// "YYYY-MM-DD" plus a number of days (noon avoids daylight-saving edge cases).
+export function addDays(value, days) {
+  const date = new Date(`${toDateOnly(value)}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return toDateString(date);
+}
+
+// Monday of the week that contains the given day.
+export function getWeekStart(value = getTodayString()) {
+  const date = new Date(`${toDateOnly(value)}T12:00:00`);
+  return addDays(value, -((date.getDay() + 6) % 7));
+}
