@@ -2,7 +2,10 @@
 
 Documentación del horario semanal interactivo (lunes a viernes, 8 bloques por día, con recreo después del bloque 4). Cubre lo que se agregó al frontend en la rama de las vistas de agenda y lo que el backend necesita para conectarlo.
 
-> Estado: funciona completo en el frontend con datos simulados (`mockDb.js`). El `schema.prisma` actual **no** tiene las tablas que esta función necesita (ver sección 6).
+> Estado: funciona completo en el frontend con datos simulados (`mockDb.js`).
+>
+> [!WARNING]
+> **Documento anterior a la actualización del esquema y contratos.** La propuesta de tablas de la sección 6 quedó obsoleta. La estructura oficial vigente está en [ACTUALIZACION_SCHEMA_BD.md](../features/ACTUALIZACION_SCHEMA_BD.md), [CONTRATOS_API_FRONTEND.md](../features/CONTRATOS_API_FRONTEND.md) y los ajustes pendientes de esta vista en [AJUSTES_AGENDA_FRONTEND.md](../features/AJUSTES_AGENDA_FRONTEND.md).
 
 ## 1. Qué hace
 
@@ -87,7 +90,10 @@ En el login (los accesos de demostración solo salen en desarrollo):
 
 Los datos del mock viven en el `localStorage` del navegador. Para volver a los datos de ejemplo usa el enlace de restablecer del login (o borra los datos del sitio).
 
-## 6. Para el equipo de backend
+## 6. Para el equipo de backend *(desactualizado — ver `docs/features/`)*
+
+> [!NOTE]
+> Esta sección se conserva solo como referencia histórica del prototipo en `mockDb.js`. Para implementar el backend y conectar la API, usar exclusivamente [ACTUALIZACION_SCHEMA_BD.md](../features/ACTUALIZACION_SCHEMA_BD.md) y [CONTRATOS_API_FRONTEND.md](../features/CONTRATOS_API_FRONTEND.md).
 
 El `schema.prisma` actual no tiene dónde guardar los bloques ni el horario base. Hacen falta **2 tablas y 1 enum nuevos**. Esta es una propuesta con la nomenclatura del schema; quien aplique cambios al schema la ajusta (ver `ESTANDARES.md`, sección 5):
 
