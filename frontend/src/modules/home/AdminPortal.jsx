@@ -3,6 +3,7 @@ import AdminDashboard from './AdminDashboard';
 import AnnouncementsAdminPage from '../anuncios/AnnouncementsAdminPage';
 import SubjectsPage from '../asignaturas/SubjectsPage';
 import GroupsPage from '../grupos/GroupsPage';
+import ScheduleAdminPage from '../horarios/ScheduleAdminPage';
 import { StudentsPage, TeachersPage } from '../usuarios/UsersPage';
 
 const SECTIONS = [
@@ -11,6 +12,7 @@ const SECTIONS = [
   { id: 'students', label: 'Estudiantes', icon: 'cap' },
   { id: 'groups', label: 'Grupos', icon: 'layers' },
   { id: 'subjects', label: 'Asignaturas', icon: 'book' },
+  { id: 'schedules', label: 'Horario base', icon: 'calendar' },
   { id: 'announcements', label: 'Anuncios', icon: 'bell' },
 ];
 
@@ -20,6 +22,7 @@ const PAGES = {
   students: StudentsPage,
   groups: GroupsPage,
   subjects: SubjectsPage,
+  schedules: ScheduleAdminPage,
   announcements: AnnouncementsAdminPage,
 };
 

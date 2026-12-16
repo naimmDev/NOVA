@@ -8,6 +8,9 @@ const MANAGED_ROLES = {
 
 export const isAdmin = (actor) => actor?.rol === 'ADMIN';
 
+// Only ADMIN edits the base schedule (PUT /api/schedules/teacher/:teacherId). SuperAdmin can only view it.
+export const canManageSchedule = (actor) => actor?.rol === 'ADMIN';
+
 export const canManageRole = (actor, role) => (MANAGED_ROLES[actor?.rol] ?? []).includes(role);
 
 // Activating/deactivating: the SuperAdmin can do it for anyone but themselves and other SuperAdmins.
