@@ -1,6 +1,6 @@
 import { addDays, getWeekStart, toDateString } from '../utils/formatters';
 
-const STORAGE_KEY = 'nova_mock_db_v5';
+const STORAGE_KEY = 'nova_mock_db_v6';
 const MAX_LOG_ENTRIES = 200;
 const MINUTES_PER_DAY = 1440;
 
@@ -17,8 +17,8 @@ function buildSeed() {
   const nextMonday = addDays(currentMonday, 7);
   const pastMonday = addDays(currentMonday, -7);
 
-  const user = (id, codigo, nombre, apellido, email, rol, activo = true) => ({
-    id, codigo, nombre, apellido, email, rol, activo, createdAt: daysFromNow(-40 + id),
+  const user = (id, codigo, nombre, apellido, email, rol, activo = true, cedula = null) => ({
+    id, codigo, nombre, apellido, email, rol, activo, cedula, createdAt: daysFromNow(-40 + id),
   });
   const agenda = (id, teacherId, period, startDate, endDate, isPublished) => ({
     id,
@@ -50,12 +50,12 @@ function buildSeed() {
       user(4, 'DOC-001', 'Andrés', 'Villarreal', 'andres.villarreal@nova.edu', 'DOCENTE'),
       user(5, 'DOC-002', 'Sofía', 'Castillo', 'sofia.castillo@nova.edu', 'DOCENTE'),
       user(6, 'DOC-003', 'Ricardo', 'Batista', 'ricardo.batista@nova.edu', 'DOCENTE'),
-      user(7, 'EST-001', 'Valentina', 'Pérez', 'valentina.perez@nova.edu', 'ESTUDIANTE'),
-      user(8, 'EST-002', 'Mateo', 'Gómez', 'mateo.gomez@nova.edu', 'ESTUDIANTE'),
-      user(9, 'EST-003', 'Isabella', 'Chen', 'isabella.chen@nova.edu', 'ESTUDIANTE'),
-      user(10, 'EST-004', 'Daniel', 'Herrera', 'daniel.herrera@nova.edu', 'ESTUDIANTE'),
-      user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'ESTUDIANTE'),
-      user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'ESTUDIANTE', false),
+      user(7, 'EST-001', 'Valentina', 'Pérez', 'valentina.perez@nova.edu', 'ESTUDIANTE', true, '8-1024-512'),
+      user(8, 'EST-002', 'Mateo', 'Gómez', 'mateo.gomez@nova.edu', 'ESTUDIANTE', true, '8-1019-284'),
+      user(9, 'EST-003', 'Isabella', 'Chen', 'isabella.chen@nova.edu', 'ESTUDIANTE', true, '8-1015-903'),
+      user(10, 'EST-004', 'Daniel', 'Herrera', 'daniel.herrera@nova.edu', 'ESTUDIANTE', true, '8-1021-337'),
+      user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'ESTUDIANTE', true, '8-998-1402'),
+      user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'ESTUDIANTE', false, '8-1002-719'),
     ],
     grupos: [
       { id: 1, nombre: '10°A', activo: true },
@@ -85,7 +85,6 @@ function buildSeed() {
       { estudianteId: 11, grupoId: 3 }, { estudianteId: 12, grupoId: 3 },
     ],
 
-    // 1 Agenda por docente y semana (esquema nuevo)
     agendas: [
       agenda(1, 4, 'WEEKLY', currentMonday, addDays(currentMonday, 4), true),
       agenda(2, 5, 'WEEKLY', currentMonday, addDays(currentMonday, 4), true),
@@ -100,7 +99,7 @@ function buildSeed() {
       cell(4, 1, addDays(currentMonday, 1), 3, 1, 2, 1, 'EXERCISE', 'Guía de problemas de aplicación.'),
       cell(5, 2, currentMonday, 1, 1, 2, 2, 'MATERIALS', 'Lectura del cuento asignado y resumen.'),
       cell(6, 2, addDays(currentMonday, 1), 2, 1, 3, 2, 'PRACTICE', 'Debate en clase sobre el final.'),
-      cell(7, 3, currentMonday, 2, 1, 1, 4, 'PRACTICE', 'Práctica oral: presentación personal de 2 minutos.'),
+      cell(7, 3, currentMonday, 4, 1, 1, 4, 'PRACTICE', 'Práctica oral: presentación personal de 2 minutos.'),
       cell(8, 4, nextMonday, 1, 2, 1, 1, 'OTHER', 'Introducción a funciones lineales.'),
       cell(9, 5, pastMonday, 1, 2, 1, 1, 'MATERIALS', 'Repaso general de la unidad anterior.'),
     ],
@@ -119,7 +118,7 @@ function buildSeed() {
       classSlot(5, 2, 2, 3, 2), classSlot(5, 2, 4, 2, 3),
       classSlot(5, 3, 1, 3, 2), classSlot(5, 4, 2, 2, 2),
       classSlot(5, 4, 5, 3, 3), classSlot(5, 5, 1, 2, 3),
-      classSlot(6, 1, 2, 1, 4), classSlot(6, 2, 3, 3, 4),
+      classSlot(6, 1, 4, 1, 4), classSlot(6, 2, 3, 3, 4),
       classSlot(6, 3, 3, 1, 4), classSlot(6, 4, 4, 3, 4),
       classSlot(6, 5, 3, 1, 4), classSlot(6, 5, 6, 3, 4),
     ],

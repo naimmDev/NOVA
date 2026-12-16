@@ -12,9 +12,12 @@ import { getPeriodDays, getTeacherWeek, saveTeacherWeek } from '../../services/a
 import { BLOCK_COUNT, RECESS_AFTER_BLOCK, addDays, formatDate, getFullName, getWeekStart } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
+const FIXED_PERIOD = 'WEEKLY';
+const DAYS_PER_WEEK = 7;
+
 const STATUS_BADGES = {
   PUBLISHED: { label: 'Publicada', className: 'ok' },
-  DRAFT: { label: 'Borrador guardado', className: 'off' },
+  DRAFT: { label: 'Borrador', className: 'off' },
   NEW: { label: 'Sin publicar', className: 'off' },
 };
 const UNSAVED_BADGE = { label: 'Cambios sin guardar', className: 'warn' };
@@ -25,27 +28,24 @@ export default function TeacherAgendaPage() {
   const { user } = useAuth();
   const showToast = useToast();
   const [startDate, setStartDate] = useState(() => getWeekStart());
-  const [period, setPeriod] = useState('WEEKLY');
-  const [edits, setEdits] = useState({}); // "YYYY-MM-DD-blockNumber" -> { activityType, description, blockSpan }
-  const [noteEdits, setNoteEdits] = useState({}); // groupId -> note string
+  const [edits, setEdits] = useState({});
+  const [noteEdits, setNoteEdits] = useState({});
   const [noteGroupId, setNoteGroupId] = useState(null);
   const [editingKey, setEditingKey] = useState(null);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const { data, loading, error, reload } = useAsyncData(
-    () => getTeacherWeek(user.id, startDate, period),
-    [user.id, startDate, period, version],
+    () => getTeacherWeek(user.id, startDate, FIXED_PERIOD),
+    [user.id, startDate, version],
   );
 
-  const endDate = data?.agenda.endDate ?? addDays(startDate, period === 'BIWEEKLY' ? 11 : 4);
+  const endDate = data?.agenda.endDate ?? addDays(startDate, 4);
   const rangeLabel = `${formatDate(startDate)} – ${formatDate(endDate)}`;
-  const stepDays = period === 'BIWEEKLY' ? 14 : 7;
   const isDirty = Object.keys(edits).length > 0 || Object.keys(noteEdits).length > 0;
 
-  // Build full editable cells matrix from teacher's scheduleBlocks x days of the period
   const storedByKey = new Map((data?.cells ?? []).map((cell) => [`${cell.date}-${cell.blockNumber}`, cell]));
-  const periodDays = getPeriodDays(startDate, period);
+  const periodDays = getPeriodDays(startDate, FIXED_PERIOD);
   const cells = periodDays.flatMap((day) =>
     (data?.scheduleBlocks ?? [])
       .filter((slot) => slot.dayOfWeek === day.dayOfWeek)
@@ -86,8 +86,8 @@ export default function TeacherAgendaPage() {
   const badge = isDirty ? UNSAVED_BADGE : STATUS_BADGES[agendaStatus];
   const banner = !isLocked
     ? {
-        title: `Edición abierta · tope lunes ${formatDate(data?.agenda.editDeadline)}`,
-        text: 'Después de esa fecha la agenda queda en solo lectura.',
+        title: `Tope de edición: lunes ${formatDate(data?.agenda.editDeadline)}`,
+        text: 'Bloques cerrados de lunes a viernes. Edita y publica cuando estés listo.',
       }
     : {
         title: `Tope de edición vencido (${formatDate(data?.agenda.editDeadline)}) · Solo lectura`,
@@ -101,7 +101,7 @@ export default function TeacherAgendaPage() {
     blockSpan: cell.blockSpan,
     activityType: cell.activityType,
     subjectName: `${cell.groupName} · ${cell.subjectName}`,
-    description: cell.description || 'Sin asignación',
+    description: cell.description,
     teacherName: '',
   }));
 
@@ -112,27 +112,17 @@ export default function TeacherAgendaPage() {
 
   const moveRange = (nextStart) => {
     if (isDirty) {
-      showToast('Guarda o publica los cambios antes de cambiar de fecha.');
+      showToast('Guarda o publica los cambios antes de cambiar de semana.');
       return;
     }
     setStartDate(nextStart);
-  };
-
-  const switchPeriod = (nextPeriod) => {
-    if (nextPeriod === period) return;
-    if (isDirty) {
-      showToast('Guarda o publica los cambios antes de cambiar de período.');
-      return;
-    }
-    setPeriod(nextPeriod);
   };
 
   const updateCell = (targetCell, value) => {
     setEdits((current) => {
       const next = { ...current, [targetCell.key]: value };
       if (value.blockSpan === 2) {
-        const coveredKey = `${targetCell.date}-${targetCell.blockNumber + 1}`;
-        next[coveredKey] = CLEARED_CELL;
+        next[`${targetCell.date}-${targetCell.blockNumber + 1}`] = CLEARED_CELL;
       }
       return next;
     });
@@ -144,7 +134,7 @@ export default function TeacherAgendaPage() {
     setSaving(true);
     try {
       const payload = {
-        period,
+        period: FIXED_PERIOD,
         startDate,
         endDate,
         isPublished,
@@ -204,7 +194,9 @@ export default function TeacherAgendaPage() {
         {error && <p className="alert sched-alert" role="alert">{error}</p>}
         <ScheduleGrid
           startDate={startDate}
-          period={period}
+          period={FIXED_PERIOD}
+          mode="teacher"
+          locked={isLocked}
           cells={gridCells}
           emptyLabel="Hora libre"
           recessAfter={RECESS_AFTER_BLOCK}
@@ -220,27 +212,26 @@ export default function TeacherAgendaPage() {
       <div className="card">
         {data && (
           <div className="sched-banner">
-            <Icon name="calendar" />
+            <span className="sched-banner-ico"><Icon name="clock" /></span>
             <div>
               <b>{banner.title}</b>
               <p>{banner.text}</p>
             </div>
-            <span className={`badge ${badge.className}`}>{badge.label}</span>
+            <span className={`status-pill ${badge.className}`}>
+              <i />
+              {badge.label}
+            </span>
           </div>
         )}
         <div className="toolbar">
           <div className="sched-who">
             <b>Prof. {getFullName(user)}</b>
-            <div className="tabs">
-              <button type="button" className={period === 'WEEKLY' ? 'on' : ''} aria-pressed={period === 'WEEKLY'} onClick={() => switchPeriod('WEEKLY')}>Semanal</button>
-              <button type="button" className={period === 'BIWEEKLY' ? 'on' : ''} aria-pressed={period === 'BIWEEKLY'} onClick={() => switchPeriod('BIWEEKLY')}>Quincenal</button>
-            </div>
             <div className="sched-nav">
-              <button type="button" className="icon-btn" onClick={() => moveRange(addDays(startDate, -stepDays))} aria-label="Período anterior">
+              <button type="button" className="icon-btn" onClick={() => moveRange(addDays(startDate, -DAYS_PER_WEEK))} aria-label="Semana anterior">
                 <Icon name="back" />
               </button>
               <b aria-live="polite">{rangeLabel}</b>
-              <button type="button" className="icon-btn" onClick={() => moveRange(addDays(startDate, stepDays))} aria-label="Período siguiente">
+              <button type="button" className="icon-btn" onClick={() => moveRange(addDays(startDate, DAYS_PER_WEEK))} aria-label="Semana siguiente">
                 <Icon name="next" />
               </button>
             </div>
@@ -268,7 +259,7 @@ export default function TeacherAgendaPage() {
           <div className="toolbar">
             <div>
               <h3>Notas generales del grupo</h3>
-              <small className="muted">Observaciones para el período (las ven los estudiantes del grupo).</small>
+              <small className="muted">Observaciones para la semana (las ven los estudiantes del grupo).</small>
             </div>
             <div className="tabs">
               {data.groups.map((group) => (
@@ -291,7 +282,7 @@ export default function TeacherAgendaPage() {
               aria-label="Notas generales del grupo"
               disabled={!canEditNote}
               value={notes[activeGroupId] ?? ''}
-              placeholder={canEditNote ? 'Escribe una nota para el grupo…' : 'La edición está cerrada para este período.'}
+              placeholder={canEditNote ? 'Escribe una nota para el grupo…' : 'La edición está cerrada para esta semana.'}
               onChange={(event) => setNoteEdits((current) => ({ ...current, [activeGroupId]: event.target.value }))}
             />
           </div>
