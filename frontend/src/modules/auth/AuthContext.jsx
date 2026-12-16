@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useDbVersion } from '../../hooks/useDbVersion';
 import * as authService from '../../services/authService';
 import { getUserById } from '../../services/userService';
@@ -7,7 +7,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [userId, setUserId] = useState(authService.getSessionUserId);
-  useDbVersion(); // keeps `user` fresh after profile edits
+  useDbVersion();
 
   const user = userId ? getUserById(userId) : null;
 
@@ -23,7 +23,12 @@ export function AuthProvider({ children }) {
     setUserId(null);
   }, []);
 
-  const value = { user: user?.activo ? user : null, signIn, signInDemo, signOut };
+  const activeUser = user?.activo ? user : null;
+  const value = useMemo(
+    () => ({ user: activeUser, signIn, signInDemo, signOut }),
+    [activeUser, signIn, signInDemo, signOut],
+  );
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

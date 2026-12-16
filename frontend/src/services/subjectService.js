@@ -10,12 +10,12 @@ export async function listSubjects() {
   return db.asignaturas
     .map((subject) => {
       const teacherIds = db.docentesAsignaturas.filter((row) => row.asignaturaId === subject.id).map((row) => row.docenteId);
-      const agendaCount = db.agendas.filter((agenda) => agenda.asignaturaId === subject.id).length;
+      const scheduleCount = db.scheduleBlocks.filter((row) => row.subjectId === subject.id).length;
+      const agendaCount = db.agendaCells.filter((cell) => cell.subjectId === subject.id).length;
       return {
         ...subject,
         teacherNames: db.usuarios.filter((user) => teacherIds.includes(user.id)).map((user) => getFullName(user)),
-        // A subject in use cannot be deleted: it can only be deactivated.
-        isInUse: teacherIds.length + agendaCount > 0,
+        isInUse: teacherIds.length + scheduleCount + agendaCount > 0,
       };
     })
     .sort(byName);
@@ -60,7 +60,8 @@ export function deleteSubject(admin, subjectId) {
   if (!subject) return { error: 'No se encontró la asignatura.' };
   const inUse =
     db.docentesAsignaturas.some((row) => row.asignaturaId === subjectId) ||
-    db.agendas.some((agenda) => agenda.asignaturaId === subjectId);
+    db.scheduleBlocks.some((row) => row.subjectId === subjectId) ||
+    db.agendaCells.some((cell) => cell.subjectId === subjectId);
   if (inUse) return { error: 'La asignatura tiene docentes o agendas asociados. Desactívala en su lugar.' };
 
   db.asignaturas = db.asignaturas.filter((item) => item.id !== subjectId);

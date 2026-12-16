@@ -70,7 +70,7 @@ const hasInvalidLinks = (items, ids, keptIds) =>
     return !item || (!item.activo && !keptIds.includes(id));
   });
 
-function validateUser(role, values, existing, groupIds, subjectIds) {
+function validateUser(values, existing, groupIds, subjectIds) {
   const nombre = values.nombre.trim();
   const apellido = values.apellido.trim();
   const email = values.email.trim().toLowerCase();
@@ -117,7 +117,7 @@ export function saveUser(actor, role, values, userId = null) {
 
   const groupIds = role === 'ADMIN' ? [] : unique(values.groupIds);
   const subjectIds = role === 'DOCENTE' ? unique(values.subjectIds) : [];
-  const error = validateUser(role, values, existing, groupIds, subjectIds);
+  const error = validateUser(values, existing, groupIds, subjectIds);
   if (error) return { error };
 
   const now = new Date().toISOString();

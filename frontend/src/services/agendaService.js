@@ -1,15 +1,11 @@
 import { db, commit, nextId, logAction } from './mockDb';
 import { createNotifications } from './notificationService';
-import {
-  getGroupIdsForUser,
-  getStudentsInGroups,
-  getSubjectsForTeacher,
-  getUserById,
-} from './userService';
+import { getGroupIdsForUser, getStudentsInGroups, getUserById } from './userService';
 import {
   ACTIVITY_TYPES,
   BLOCK_COUNT,
   PERIOD_LABELS,
+  RECESS_AFTER_BLOCK,
   WEEKDAYS,
   addDays,
   formatDate,
@@ -19,255 +15,322 @@ import {
   toDateOnly,
 } from '../utils/formatters';
 
-const PERIODS = Object.keys(PERIOD_LABELS);
-const byStartDateDesc = (a, b) => toDateOnly(b.fechaInicio).localeCompare(toDateOnly(a.fechaInicio));
+const PERIOD_DAYS = { WEEKLY: 4, BIWEEKLY: 11 };
 
-// Adds the related data the screens need (the real API will return it already nested).
-const toView = (agenda) => ({
-  ...agenda,
-  asignatura: db.asignaturas.find((subject) => subject.id === agenda.asignaturaId) ?? null,
-  docente: getUserById(agenda.docenteId),
-  groupIds: db.agendasGrupos.filter((row) => row.agendaId === agenda.id).map((row) => row.grupoId),
-  studentIds: db.agendasEstudiantes.filter((row) => row.agendaId === agenda.id).map((row) => row.estudianteId),
-  bloques: db.agendasBloques.filter((row) => row.agendaId === agenda.id),
-});
+const getEndDateForPeriod = (startDate, period = 'WEEKLY') =>
+  addDays(startDate, PERIOD_DAYS[period] ?? PERIOD_DAYS.WEEKLY);
 
-export function getAgendaTiming(agenda, today = getTodayString()) {
-  if (toDateOnly(agenda.fechaFin) < today) return 'PAST';
-  if (toDateOnly(agenda.fechaInicio) > today) return 'UPCOMING';
-  return 'CURRENT';
+const isEditLocked = (editDeadline, today = getTodayString()) => today > editDeadline;
+
+// Generates the concrete calendar dates (Mon-Fri) inside a WEEKLY or BIWEEKLY range.
+export function getPeriodDays(startDate, period = 'WEEKLY') {
+  const weeks = period === 'BIWEEKLY' ? 2 : 1;
+  const days = [];
+  for (let week = 0; week < weeks; week += 1) {
+    WEEKDAYS.forEach((day) => {
+      days.push({
+        ...day,
+        dayOfWeek: day.id,
+        date: addDays(startDate, week * 7 + (day.id - 1)),
+      });
+    });
+  }
+  return days;
 }
 
-// Students only see published agendas addressed to one of their groups or to them directly.
-export function getAgendasForStudent(student) {
-  const groupIds = getGroupIdsForUser(student);
-  return db.agendas
-    .filter((agenda) => agenda.publicada)
-    .map(toView)
-    .filter((agenda) => agenda.studentIds.includes(student.id) || agenda.groupIds.some((id) => groupIds.includes(id)))
-    .sort(byStartDateDesc);
-}
-// Cells of the weekly grid: every block of the given agendas that falls on a day inside its date range.
-export function getWeekCells(agendas, weekStart) {
-  return agendas.flatMap((agenda) =>
-    agenda.bloques
-      .filter((row) => {
-        const date = addDays(weekStart, row.dia - 1);
-        return toDateOnly(agenda.fechaInicio) <= date && date <= toDateOnly(agenda.fechaFin);
-      })
-      .map((row) => ({
-        key: `${agenda.id}-${row.dia}-${row.bloque}`,
-        dia: row.dia,
-        bloque: row.bloque,
-        tipo: row.tipo,
-        detalle: row.detalle,
-        subject: agenda.asignatura?.nombre ?? 'Asignatura',
-        teacher: getFullName(agenda.docente),
-      })),
-  );
-}
+const getTeacherSlots = (teacherId) =>
+  db.scheduleBlocks
+    .filter((slot) => slot.teacherId === teacherId)
+    .map((slot) => ({
+      ...slot,
+      group: db.grupos.find((group) => group.id === slot.groupId) ?? null,
+      subject: db.asignaturas.find((subject) => subject.id === slot.subjectId) ?? null,
+    }));
 
-// Everything the student schedule needs for one week (Monday = weekStart).
-export function getStudentWeek(student, weekStart) {
-  const agendas = getAgendasForStudent(student);
-  const weekEnd = addDays(weekStart, WEEKDAYS.length - 1);
-  const inWeek = agendas.filter(
-    (agenda) => toDateOnly(agenda.fechaInicio) <= weekEnd && toDateOnly(agenda.fechaFin) >= weekStart,
-  );
-  const scheduled = inWeek.filter((agenda) => agenda.bloques.length);
-  return {
-    hasAgendas: agendas.length > 0,
-    cells: getWeekCells(scheduled, weekStart),
-    notes: scheduled
-      .filter((agenda) => agenda.observaciones)
-      .map((agenda) => ({ id: agenda.id, subject: agenda.asignatura?.nombre ?? 'Asignatura', text: agenda.observaciones })),
-    // Agendas without schedule cells (created before the grid existed) stay visible as cards.
-    unscheduled: inWeek.filter((agenda) => !agenda.bloques.length),
-  };
-}
+function validateWeekPayload(teacher, payload) {
+  const { period, startDate, endDate, cells = [], notes = [] } = payload;
+  if (!(period in PERIOD_LABELS)) return 'El período de la agenda no es válido.';
+  const cleanStart = toDateOnly(startDate);
+  const expectedEnd = getEndDateForPeriod(cleanStart, period);
+  if (cleanStart !== getWeekStart(cleanStart) || toDateOnly(endDate) !== expectedEnd) {
+    return 'El rango de fechas debe iniciar en lunes y terminar en viernes.';
+  }
+  if (isEditLocked(cleanStart)) {
+    return 'El tope de edición (lunes de la semana) ya venció.';
+  }
 
-export const getAgendasForTeacher = (teacherId) =>
-  db.agendas.filter((agenda) => agenda.docenteId === teacherId).map(toView).sort(byStartDateDesc);
+  const teacherSlots = getTeacherSlots(teacher.id);
+  const slotMap = new Map(teacherSlots.map((slot) => [`${slot.dayOfWeek}-${slot.blockNumber}`, slot]));
+  const occupied = new Set();
 
-function getRecipientStudentIds(agendaId) {
-  const groupIds = db.agendasGrupos.filter((row) => row.agendaId === agendaId).map((row) => row.grupoId);
-  const directIds = db.agendasEstudiantes.filter((row) => row.agendaId === agendaId).map((row) => row.estudianteId);
-  return [...new Set([...getStudentsInGroups(groupIds).map((student) => student.id), ...directIds])];
-}
+  for (const cell of cells) {
+    const date = toDateOnly(cell.date);
+    const blockNumber = Number(cell.blockNumber);
+    const blockSpan = cell.blockSpan === 2 ? 2 : 1;
+    const dayObj = new Date(`${date}T12:00:00`);
+    const dayOfWeek = ((dayObj.getDay() + 6) % 7) + 1;
+    const slot = slotMap.get(`${dayOfWeek}-${blockNumber}`);
 
-function notifyPublication(agenda, teacher) {
-  const subject = db.asignaturas.find((item) => item.id === agenda.asignaturaId);
-  createNotifications(
-    getRecipientStudentIds(agenda.id),
-    'AGENDA',
-    `Nueva agenda de ${subject?.nombre ?? 'una asignatura'}`,
-    `${getFullName(teacher)} publicó una agenda ${PERIOD_LABELS[agenda.periodo].toLowerCase()} del ${formatDate(agenda.fechaInicio)} al ${formatDate(agenda.fechaFin)}.`,
-  );
-}
+    if (!slot || slot.groupId !== cell.groupId || slot.subjectId !== cell.subjectId) {
+      return 'Solo puedes registrar actividades en tus bloques y asignaturas asignadas.';
+    }
+    if (date < cleanStart || date > expectedEnd || dayOfWeek > 5) {
+      return 'Una celda tiene una fecha fuera del período.';
+    }
+    if (!Number.isInteger(blockNumber) || blockNumber < 1 || blockNumber > BLOCK_COUNT) {
+      return 'Número de bloque inválido.';
+    }
+    if (!(cell.activityType in ACTIVITY_TYPES) || !String(cell.description ?? '').trim()) {
+      return 'Completa la descripción y categoría de cada celda asignada.';
+    }
+    if (blockSpan === 2) {
+      if (blockNumber >= BLOCK_COUNT || blockNumber === RECESS_AFTER_BLOCK) {
+        return 'Un bloque doble no puede cruzar el recreo ni superar el último bloque.';
+      }
+      const nextSlot = slotMap.get(`${dayOfWeek}-${blockNumber + 1}`);
+      if (!nextSlot || nextSlot.groupId !== cell.groupId || nextSlot.subjectId !== cell.subjectId) {
+        return 'Para abarcar 2 bloques seguidos ambos deben ser del mismo grupo y asignatura.';
+      }
+    }
+    for (let offset = 0; offset < blockSpan; offset += 1) {
+      const key = `${date}-${blockNumber + offset}`;
+      if (occupied.has(key)) return 'Hay bloques traslapados en el mismo día.';
+      occupied.add(key);
+    }
+  }
 
-function validateBlocks(bloques) {
-  const seen = new Set();
-  for (const row of bloques) {
-    const key = `${row.dia}-${row.bloque}`;
-    const isValid =
-      WEEKDAYS.some((day) => day.id === row.dia) &&
-      Number.isInteger(row.bloque) && row.bloque >= 1 && row.bloque <= BLOCK_COUNT &&
-      row.tipo in ACTIVITY_TYPES &&
-      row.detalle.trim() &&
-      !seen.has(key);
-    if (!isValid) return 'Hay un bloque del horario con datos no válidos.';
-    seen.add(key);
+  const allowedGroupIds = new Set(teacherSlots.map((slot) => slot.groupId));
+  if (notes.some((item) => !allowedGroupIds.has(item.groupId))) {
+    return 'No tienes permiso para guardar notas en uno de los grupos seleccionados.';
   }
   return '';
 }
 
-function validateValues(teacher, values) {
-  if (!values.asignaturaId) return 'Selecciona la asignatura.';
-  if (!PERIODS.includes(values.periodo)) return 'Selecciona el período de la agenda.';
-  if (!values.fechaInicio || !values.fechaFin) return 'Indica la fecha de inicio y la de fin.';
-  if (values.fechaFin < values.fechaInicio) return 'La fecha de fin no puede ser anterior a la de inicio.';
-  if (!values.actividades.trim() && !values.bloques.length) return 'Describe las actividades o asigna al menos un bloque del horario.';
-  const blocksError = validateBlocks(values.bloques);
-  if (blocksError) return blocksError;
-  if (!values.groupIds.length && !values.studentIds.length) return 'Elige al menos un grupo o un estudiante destinatario.';
+function notifyFirstPublication(agenda, teacher, cells, notes) {
+  const groupIds = [...new Set([
+    ...cells.map((cell) => cell.groupId),
+    ...notes.filter((item) => item.note.trim()).map((item) => item.groupId),
+  ])];
+  const recipientIds = [...new Set(getStudentsInGroups(groupIds).map((student) => student.id))];
+  if (!recipientIds.length) return;
 
-  // Confidentiality: a teacher can only use their own subjects, groups and students.
-  const allowedGroupIds = getGroupIdsForUser(teacher);
-  const allowedSubjectIds = getSubjectsForTeacher(teacher.id).map((subject) => subject.id);
-  const allowedStudentIds = getStudentsInGroups(allowedGroupIds).map((student) => student.id);
-  const isAllowed =
-    allowedSubjectIds.includes(values.asignaturaId) &&
-    values.groupIds.every((id) => allowedGroupIds.includes(id)) &&
-    values.studentIds.every((id) => allowedStudentIds.includes(id));
-  return isAllowed ? '' : 'No tienes permiso para usar alguna de las opciones elegidas.';
+  createNotifications(
+    recipientIds,
+    'AGENDA',
+    `Nueva agenda ${PERIOD_LABELS[agenda.period].toLowerCase()}`,
+    `${getFullName(teacher)} publicó la agenda del ${formatDate(agenda.startDate)} al ${formatDate(agenda.endDate)}.`,
+  );
 }
 
-export function saveAgenda(teacher, values, agendaId = null) {
-  const error = validateValues(teacher, values);
+// GET /api/agendas/overview
+export async function getTeacherAgendasOverview(teacherId, { page = 1, limit = 10 } = {}) {
+  const all = db.agendas
+    .filter((agenda) => agenda.teacherId === teacherId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((agenda) => ({
+      id: agenda.id,
+      period: agenda.period,
+      startDate: agenda.startDate,
+      endDate: agenda.endDate,
+      isPublished: agenda.isPublished,
+      isLocked: isEditLocked(agenda.startDate),
+      cellsCount: db.agendaCells.filter((cell) => cell.agendaId === agenda.id).length,
+      updatedAt: agenda.updatedAt,
+    }));
+
+  const start = (page - 1) * limit;
+  return {
+    rows: all.slice(start, start + limit),
+    total: all.length,
+    page,
+    limit,
+  };
+}
+
+// GET /api/agendas/week
+export async function getTeacherWeek(teacherId, startDate = getWeekStart(), period = 'WEEKLY') {
+  const cleanStart = getWeekStart(toDateOnly(startDate));
+  const endDate = getEndDateForPeriod(cleanStart, period);
+  const existing = db.agendas.find(
+    (agenda) => agenda.teacherId === teacherId && agenda.startDate === cleanStart && agenda.endDate === endDate,
+  );
+  const scheduleBlocks = getTeacherSlots(teacherId);
+  const cells = existing ? db.agendaCells.filter((cell) => cell.agendaId === existing.id) : [];
+  const notes = existing ? db.agendaGroupNotes.filter((note) => note.agendaId === existing.id) : [];
+  const groupIds = [...new Set(scheduleBlocks.map((slot) => slot.groupId))];
+  const groups = db.grupos
+    .filter((group) => groupIds.includes(group.id))
+    .map((group) => ({ id: group.id, name: group.nombre }));
+
+  return {
+    agenda: {
+      id: existing?.id ?? null,
+      period: existing?.period ?? period,
+      startDate: cleanStart,
+      endDate,
+      isPublished: existing?.isPublished ?? false,
+      isLocked: isEditLocked(cleanStart),
+      editDeadline: cleanStart,
+      updatedAt: existing?.updatedAt ?? null,
+    },
+    scheduleBlocks: scheduleBlocks.map((slot) => ({
+      dayOfWeek: slot.dayOfWeek,
+      blockNumber: slot.blockNumber,
+      group: slot.group ? { id: slot.group.id, name: slot.group.nombre } : null,
+      subject: slot.subject ? { id: slot.subject.id, name: slot.subject.nombre } : null,
+    })),
+    cells,
+    notes: notes.map((row) => ({ groupId: row.groupId, note: row.note })),
+    groups,
+  };
+}
+
+// PUT /api/agendas/week
+export async function saveTeacherWeek(teacher, payload) {
+  const error = validateWeekPayload(teacher, payload);
   if (error) return { error };
 
-  const existing = agendaId ? db.agendas.find((agenda) => agenda.id === agendaId && agenda.docenteId === teacher.id) : null;
-  if (agendaId && !existing) return { error: 'No se encontró la agenda o no te pertenece.' };
+  const cleanStart = toDateOnly(payload.startDate);
+  const cleanEnd = toDateOnly(payload.endDate);
+  const existing = db.agendas.find(
+    (agenda) => agenda.teacherId === teacher.id && agenda.startDate === cleanStart && agenda.endDate === cleanEnd,
+  );
+
+  if (existing && payload.updatedAt && existing.updatedAt !== payload.updatedAt) {
+    return { error: 'Otro usuario modificó esta agenda. Recarga antes de guardar.' };
+  }
 
   const now = new Date().toISOString();
-  const fields = {
-    asignaturaId: values.asignaturaId,
-    periodo: values.periodo,
-    actividades: values.actividades.trim(),
-    fechaInicio: values.fechaInicio,
-    fechaFin: values.fechaFin,
-    observaciones: values.observaciones.trim() || null,
-    publicada: values.publicada,
+  const wasPublished = existing?.isPublished ?? false;
+  const nextPublished = Boolean(payload.isPublished);
+  const agenda = existing ?? {
+    id: nextId('agendas'),
+    teacherId: teacher.id,
+    period: payload.period,
+    startDate: cleanStart,
+    endDate: cleanEnd,
+    isPublished: nextPublished,
+    notifiedAt: null,
+    createdAt: now,
+    updatedAt: now,
   };
-  const wasPublished = existing?.publicada ?? false;
-  const agenda = existing ?? { id: nextId('agendas'), docenteId: teacher.id, createdAt: now };
-  Object.assign(agenda, fields, { updatedAt: now });
+
+  agenda.period = payload.period;
+  agenda.isPublished = nextPublished;
+  agenda.updatedAt = now;
   if (!existing) db.agendas.push(agenda);
 
-  db.agendasGrupos = db.agendasGrupos.filter((row) => row.agendaId !== agenda.id);
-  db.agendasEstudiantes = db.agendasEstudiantes.filter((row) => row.agendaId !== agenda.id);
-  values.groupIds.forEach((grupoId) => db.agendasGrupos.push({ agendaId: agenda.id, grupoId }));
-  values.studentIds.forEach((estudianteId) => db.agendasEstudiantes.push({ agendaId: agenda.id, estudianteId }));
-  db.agendasBloques = db.agendasBloques.filter((row) => row.agendaId !== agenda.id);
-  values.bloques.forEach(({ dia, bloque, tipo, detalle }) =>
-    db.agendasBloques.push({ agendaId: agenda.id, dia, bloque, tipo, detalle: detalle.trim() }));
+  // Replace cells & group notes for this agenda
+  db.agendaCells = db.agendaCells.filter((cell) => cell.agendaId !== agenda.id);
+  const cleanCells = (payload.cells ?? []).map((cell) => ({
+    id: nextId('agendaCells'),
+    agendaId: agenda.id,
+    date: toDateOnly(cell.date),
+    blockNumber: Number(cell.blockNumber),
+    blockSpan: cell.blockSpan === 2 ? 2 : 1,
+    groupId: cell.groupId,
+    subjectId: cell.subjectId,
+    activityType: cell.activityType,
+    description: String(cell.description).trim(),
+  }));
+  cleanCells.forEach((cell) => db.agendaCells.push(cell));
 
-  if (agenda.publicada && !wasPublished) notifyPublication(agenda, teacher);
-  logAction(teacher.id, existing ? 'EDITAR' : 'CREAR', 'agendas', `agenda: ${PERIOD_LABELS[agenda.periodo]} del ${formatDate(agenda.fechaInicio)}`, agenda.id);
+  db.agendaGroupNotes = db.agendaGroupNotes.filter((row) => row.agendaId !== agenda.id);
+  const cleanNotes = (payload.notes ?? [])
+    .map((row) => ({ agendaId: agenda.id, groupId: row.groupId, note: String(row.note ?? '').trim() }))
+    .filter((row) => row.note);
+  cleanNotes.forEach((row) => db.agendaGroupNotes.push(row));
+
+  // Notify students only the first time it is published
+  if (agenda.isPublished && !agenda.notifiedAt) {
+    notifyFirstPublication(agenda, teacher, cleanCells, cleanNotes);
+    agenda.notifiedAt = now;
+  }
+
+  const rangeLabel = `agenda ${PERIOD_LABELS[agenda.period].toLowerCase()} del ${formatDate(agenda.startDate)}`;
+  logAction(teacher.id, existing ? 'EDITAR' : 'CREAR', 'agendas', rangeLabel, agenda.id);
+  if (nextPublished !== wasPublished) {
+    logAction(teacher.id, nextPublished ? 'PUBLICAR' : 'DESPUBLICAR', 'agendas', rangeLabel, agenda.id);
+  }
   commit();
-  return { ok: true, isNew: !existing };
+  return { ok: true, agenda };
 }
 
-export function deleteAgenda(teacher, agendaId) {
-  const agenda = db.agendas.find((item) => item.id === agendaId && item.docenteId === teacher.id);
-  if (!agenda) return { error: 'No se encontró la agenda o no te pertenece.' };
-  db.agendas = db.agendas.filter((item) => item.id !== agendaId);
-  db.agendasGrupos = db.agendasGrupos.filter((row) => row.agendaId !== agendaId);
-  db.agendasEstudiantes = db.agendasEstudiantes.filter((row) => row.agendaId !== agendaId);
-  db.agendasBloques = db.agendasBloques.filter((row) => row.agendaId !== agendaId);
-  logAction(teacher.id, 'ELIMINAR', 'agendas', `agenda del ${formatDate(agenda.fechaInicio)}`, agendaId);
-  commit();
-  return { ok: true };
-}
+// GET /api/agendas/student/week
+export async function getStudentWeek(student, startDate = getWeekStart()) {
+  const cleanStart = getWeekStart(toDateOnly(startDate));
+  const cleanEnd = addDays(cleanStart, WEEKDAYS.length - 1);
+  const groupIds = getGroupIdsForUser(student);
 
-const isAgendaOfWeek = (agenda, weekStart) =>
-  toDateOnly(agenda.fechaInicio) === weekStart && toDateOnly(agenda.fechaFin) === addDays(weekStart, WEEKDAYS.length - 1);
+  const publishedAgendas = db.agendas.filter((agenda) => agenda.isPublished);
+  const studentCells = publishedAgendas.flatMap((agenda) =>
+    db.agendaCells
+      .filter((cell) => cell.agendaId === agenda.id && groupIds.includes(cell.groupId))
+      .map((cell) => ({ ...cell, teacherId: agenda.teacherId })),
+  );
 
-// Teacher grid for one week. Which group/subject goes in each block is assigned by the administration (horarioDocente);
-// the teacher only fills the activity. Each (subject, group) pair of the week is stored as one weekly agenda.
-export function getTeacherWeek(teacherId, weekStart) {
-  const agendas = getAgendasForTeacher(teacherId).filter((agenda) => isAgendaOfWeek(agenda, weekStart));
-  const cells = db.horarioDocente
-    .filter((slot) => slot.docenteId === teacherId)
-    .map((slot) => {
-      const agenda = agendas.find((item) => item.asignaturaId === slot.asignaturaId && item.groupIds.includes(slot.grupoId));
-      const row = agenda?.bloques.find((item) => item.dia === slot.dia && item.bloque === slot.bloque);
+  const weekCells = studentCells
+    .filter((cell) => cell.date >= cleanStart && cell.date <= cleanEnd)
+    .map((cell) => {
+      const subject = db.asignaturas.find((item) => item.id === cell.subjectId);
+      const teacher = getUserById(cell.teacherId);
       return {
-        key: `${slot.dia}-${slot.bloque}`,
-        dia: slot.dia,
-        bloque: slot.bloque,
-        grupoId: slot.grupoId,
-        group: db.grupos.find((group) => group.id === slot.grupoId)?.nombre ?? '',
-        subject: db.asignaturas.find((subject) => subject.id === slot.asignaturaId)?.nombre ?? 'Asignatura',
-        tipo: row?.tipo ?? 'SIN_ASIGNACION',
-        detalle: row?.detalle ?? '',
+        id: cell.id,
+        date: cell.date,
+        blockNumber: cell.blockNumber,
+        blockSpan: cell.blockSpan ?? 1,
+        subjectName: subject?.nombre ?? 'Asignatura',
+        teacherName: getFullName(teacher),
+        activityType: cell.activityType,
+        description: cell.description,
       };
     });
-  const groupIds = [...new Set(cells.map((cell) => cell.grupoId))];
-  const status = !agendas.length ? 'NEW' : agendas.every((agenda) => agenda.publicada) ? 'PUBLISHED' : 'DRAFT';
+
+  const inRangeAgendas = publishedAgendas.filter(
+    (agenda) => agenda.startDate <= cleanEnd && agenda.endDate >= cleanStart,
+  );
+  const weekNotes = inRangeAgendas.flatMap((agenda) =>
+    db.agendaGroupNotes
+      .filter((row) => row.agendaId === agenda.id && groupIds.includes(row.groupId) && row.note.trim())
+      .map((row) => ({
+        id: `${agenda.id}-${row.groupId}`,
+        teacherName: getFullName(getUserById(agenda.teacherId)),
+        note: row.note,
+      })),
+  );
+
   return {
-    cells,
-    status,
-    editable: weekStart >= getWeekStart(),
-    groups: db.grupos.filter((group) => groupIds.includes(group.id)),
-    notes: Object.fromEntries(
-      groupIds.map((id) => [id, agendas.filter((agenda) => agenda.groupIds.includes(id)).map((agenda) => agenda.observaciones).find(Boolean) ?? '']),
-    ),
+    startDate: cleanStart,
+    endDate: cleanEnd,
+    prevStartDate: addDays(cleanStart, -7),
+    nextStartDate: addDays(cleanStart, 7),
+    hasAnyAgendas: studentCells.length > 0,
+    cells: weekCells,
+    notes: weekNotes,
   };
 }
 
-// Saves (and optionally publishes) the whole week. `cells` = [{ dia, bloque, tipo, detalle }], `notes` = { grupoId: text }.
-// Reuses saveAgenda, so ownership checks, notifications and audit log work as before.
-export function saveTeacherWeek(teacher, weekStart, cells, notes, publicada) {
-  if (weekStart < getWeekStart()) return { error: 'El tope de edición de esta semana ya venció.' };
-  const filled = new Map(cells.filter((cell) => cell.detalle.trim()).map((cell) => [`${cell.dia}-${cell.bloque}`, cell]));
-  const agendas = getAgendasForTeacher(teacher.id).filter((agenda) => isAgendaOfWeek(agenda, weekStart));
-
-  const pairs = new Map();
-  db.horarioDocente.filter((slot) => slot.docenteId === teacher.id).forEach((slot) => {
-    const key = `${slot.asignaturaId}-${slot.grupoId}`;
-    const pair = pairs.get(key) ?? { asignaturaId: slot.asignaturaId, grupoId: slot.grupoId, bloques: [] };
-    const cell = filled.get(`${slot.dia}-${slot.bloque}`);
-    if (cell) pair.bloques.push({ dia: slot.dia, bloque: slot.bloque, tipo: cell.tipo, detalle: cell.detalle });
-    pairs.set(key, pair);
-  });
-
-  const groupsWithNote = new Set(); // the group note is stored once, in the first agenda of that group
-  for (const pair of pairs.values()) {
-    const existing = agendas.find((agenda) => agenda.asignaturaId === pair.asignaturaId && agenda.groupIds.includes(pair.grupoId));
-    if (!pair.bloques.length) {
-      if (existing) deleteAgenda(teacher, existing.id);
-      continue;
+// Resumen para StudentDashboard (GET /api/dashboard/student)
+export async function getStudentCurrentAgendaSummary(student) {
+  const week = await getStudentWeek(student, getWeekStart());
+  const bySubject = new Map();
+  week.cells.forEach((cell) => {
+    const key = `${cell.subjectName}-${cell.teacherName}`;
+    if (!bySubject.has(key)) {
+      bySubject.set(key, {
+        key,
+        subjectName: cell.subjectName,
+        teacherName: cell.teacherName,
+        startDate: week.startDate,
+        endDate: week.endDate,
+        count: 0,
+      });
     }
-    const carriesNote = !groupsWithNote.has(pair.grupoId);
-    groupsWithNote.add(pair.grupoId);
-    const result = saveAgenda(
-      teacher,
-      {
-        asignaturaId: pair.asignaturaId,
-        periodo: 'SEMANAL',
-        fechaInicio: weekStart,
-        fechaFin: addDays(weekStart, WEEKDAYS.length - 1),
-        actividades: '',
-        observaciones: carriesNote ? notes[pair.grupoId] ?? '' : '',
-        publicada,
-        groupIds: [pair.grupoId],
-        studentIds: [],
-        bloques: pair.bloques,
-      },
-      existing?.id ?? null,
-    );
-    if (result.error) return result;
-  }
-  return { ok: true };
+    bySubject.get(key).count += 1;
+  });
+  return {
+    startDate: week.startDate,
+    endDate: week.endDate,
+    subjects: [...bySubject.values()],
+  };
 }

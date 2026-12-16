@@ -30,7 +30,9 @@ export function getAllowedContacts(user) {
         : [];
   const uniqueContacts = new Map(candidates.map((candidate) => [candidate.id, candidate]));
   uniqueContacts.delete(user.id);
-  return [...uniqueContacts.values()];
+  return [...uniqueContacts.values()].sort((a, b) =>
+    `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`, 'es'),
+  );
 }
 
 export function getConversationsForUser(userId) {

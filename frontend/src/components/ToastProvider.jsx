@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-const TOAST_DURATION_MS = 2600;
-const ToastContext = createContext(() => {});
+const TOAST_DURATION_MS = 3500;
+const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [message, setMessage] = useState('');
@@ -20,9 +20,13 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className={`toast${visible ? ' show' : ''}`} role="status">{message}</div>
+      <div className={`toast${visible ? ' show' : ''}`} role="alert">{message}</div>
     </ToastContext.Provider>
   );
 }
 
-export const useToast = () => useContext(ToastContext);
+export function useToast() {
+  const context = useContext(ToastContext);
+  if (!context) throw new Error('useToast must be used inside <ToastProvider>');
+  return context;
+}

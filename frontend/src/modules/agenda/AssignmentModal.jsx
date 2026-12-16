@@ -1,23 +1,32 @@
 import { useState } from 'react';
 import FormField from '../../components/FormField';
 import Modal from '../../components/Modal';
-import { ACTIVITY_TYPES, WEEKDAYS } from '../../utils/formatters';
+import { ACTIVITY_TYPES, WEEKDAYS, formatDate } from '../../utils/formatters';
 
-export default function AssignmentModal({ cell, weekLabel, onSave, onClear, onClose }) {
-  const [tipo, setTipo] = useState(cell.tipo);
-  const [detalle, setDetalle] = useState(cell.detalle);
-  const day = WEEKDAYS.find((item) => item.id === cell.dia).label;
+export default function AssignmentModal({ cell, rangeLabel, canSpanTwo, onSave, onClear, onClose }) {
+  const [activityType, setActivityType] = useState(cell.activityType ?? 'OTHER');
+  const [description, setDescription] = useState(cell.description ?? '');
+  const [spanTwo, setSpanTwo] = useState(cell.blockSpan === 2 && canSpanTwo);
+
+  const dayObj = new Date(`${cell.date}T12:00:00`);
+  const dayOfWeek = ((dayObj.getDay() + 6) % 7) + 1;
+  const dayLabel = WEEKDAYS.find((item) => item.id === dayOfWeek)?.label ?? '';
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (detalle.trim()) onSave({ tipo, detalle: detalle.trim() });
+    if (!description.trim()) return;
+    onSave({
+      activityType,
+      description: description.trim(),
+      blockSpan: canSpanTwo && spanTwo ? 2 : 1,
+    });
   };
 
   const footer = (
     <>
       <button type="button" className="sched-clear" onClick={onClear}>Limpiar celda</button>
       <button type="button" className="btn ghost" onClick={onClose}>Cancelar</button>
-      <button type="submit" form="assignment-form" className="btn primary" disabled={!detalle.trim()}>Guardar</button>
+      <button type="submit" form="assignment-form" className="btn primary" disabled={!description.trim()}>Guardar</button>
     </>
   );
 
@@ -25,24 +34,54 @@ export default function AssignmentModal({ cell, weekLabel, onSave, onClear, onCl
     <Modal title="Editar asignación" onClose={onClose} footer={footer}>
       <form id="assignment-form" onSubmit={handleSubmit} noValidate>
         <div className="chips">
-          <span className="chip">{day} · Bloque {cell.bloque}</span>
-          <span className="chip">{cell.group} · {cell.subject}</span>
+          <span className="chip">{dayLabel} {formatDate(cell.date)} · Bloque {cell.blockNumber}</span>
+          <span className="chip">{cell.groupName} · {cell.subjectName}</span>
         </div>
-        <p className="muted sched-modal-week">Semana: {weekLabel}</p>
-        <FormField label="Descripción de la asignación" htmlFor="assignment-detail">
-          <textarea id="assignment-detail" rows="4" maxLength={200} autoFocus value={detalle}
-            placeholder="Ej. Ejercicio de divisiones exactas (págs. 42-43)" onChange={(event) => setDetalle(event.target.value)} />
+        <p className="muted sched-modal-week">Período: {rangeLabel}</p>
+        <FormField label="Descripción de la asignación" htmlFor="assignment-detail" required>
+          <textarea
+            id="assignment-detail"
+            rows="4"
+            maxLength={200}
+            autoFocus
+            value={description}
+            placeholder="Ej. Ejercicio de divisiones exactas (págs. 42-43)"
+            onChange={(event) => setDescription(event.target.value)}
+          />
         </FormField>
+        {canSpanTwo && (
+          <FormField label="Clase en bloque (2 horas seguidas)">
+            <label className="chk">
+              <input
+                type="checkbox"
+                checked={spanTwo}
+                onChange={(event) => setSpanTwo(event.target.checked)}
+              />
+              <span>Aplicar a ambos bloques seguidos (Bloques {cell.blockNumber} y {cell.blockNumber + 1})</span>
+            </label>
+          </FormField>
+        )}
         <FormField label="Categoría de color">
-          <div className="cat-grid" role="radiogroup" aria-label="Categoría de color">
-            {Object.entries(ACTIVITY_TYPES).map(([value, label]) => (
-              <button key={value} type="button" role="radio" aria-checked={tipo === value}
-                className={`cat t-${value}${tipo === value ? ' on' : ''}`} onClick={() => setTipo(value)}>
-                <span className="sched-dot" />
-                {label}
-              </button>
-            ))}
-          </div>
+          <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
+            <legend className="muted" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
+              Categoría de color
+            </legend>
+            <div className="cat-grid" role="radiogroup" aria-label="Categoría de color">
+              {Object.entries(ACTIVITY_TYPES).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={activityType === value}
+                  className={`cat t-${value}${activityType === value ? ' on' : ''}`}
+                  onClick={() => setActivityType(value)}
+                >
+                  <span className="sched-dot" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
         </FormField>
       </form>
     </Modal>

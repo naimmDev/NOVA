@@ -21,6 +21,7 @@ export default function GroupsPage() {
       render: (row, { run }) => (
         <ActiveStatusBadge
           active={row.activo}
+          confirmMessage={`¿Desactivar el grupo ${row.nombre}?`}
           onToggle={() => run(() => setGroupActive(user, row.id, !row.activo), 'Estado actualizado')}
         />
       ),

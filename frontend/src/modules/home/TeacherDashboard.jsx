@@ -1,8 +1,10 @@
 import Chips from '../../components/Chips';
+import EmptyState from '../../components/EmptyState';
 import PageHeader from '../../components/PageHeader';
 import StatCard from '../../components/StatCard';
+import { useAsyncData } from '../../hooks/useAsyncData';
 import { useDbVersion } from '../../hooks/useDbVersion';
-import { getAgendasForTeacher } from '../../services/agendaService';
+import { getTeacherAgendasOverview } from '../../services/agendaService';
 import { getActiveAnnouncements } from '../../services/announcementService';
 import { getUnreadMessageCount } from '../../services/messageService';
 import { getGroupsForUser } from '../../services/userService';
@@ -12,11 +14,16 @@ import { useAuth } from '../auth/AuthContext';
 const MAX_RECENT_ITEMS = 4;
 
 export default function TeacherDashboard() {
-  useDbVersion();
+  const version = useDbVersion();
   const { user } = useAuth();
+  const { data: overview, loading, error } = useAsyncData(
+    () => getTeacherAgendasOverview(user.id, { page: 1, limit: 20 }),
+    [user.id, version],
+  );
+
   const groups = getGroupsForUser(user).map((group) => group.nombre);
-  const agendas = getAgendasForTeacher(user.id);
-  const published = agendas.filter((agenda) => agenda.publicada).length;
+  const agendas = overview?.rows ?? [];
+  const published = agendas.filter((agenda) => agenda.isPublished).length;
   const announcements = getActiveAnnouncements();
 
   return (
@@ -31,14 +38,18 @@ export default function TeacherDashboard() {
       <div className="two">
         <div className="card pad">
           <h3>Mis agendas recientes</h3>
-          {agendas.length ? (
+          {error && !overview ? (
+            <div className="alert" role="alert">{error}</div>
+          ) : loading && !overview ? (
+            <EmptyState title="Cargando…" />
+          ) : agendas.length ? (
             <ul className="feed">
               {agendas.slice(0, MAX_RECENT_ITEMS).map((agenda) => (
                 <li key={agenda.id}>
                   <span className="dot" />
                   <div>
-                    <p>{agenda.asignatura?.nombre} · {PERIOD_LABELS[agenda.periodo]}</p>
-                    <small>{formatDate(agenda.fechaInicio)} – {formatDate(agenda.fechaFin)} · {agenda.publicada ? 'Publicada' : 'Borrador'}</small>
+                    <p>Agenda {PERIOD_LABELS[agenda.period]} · {agenda.cellsCount} {agenda.cellsCount === 1 ? 'bloque' : 'bloques'}</p>
+                    <small>{formatDate(agenda.startDate)} – {formatDate(agenda.endDate)} · {agenda.isPublished ? 'Publicada' : 'Borrador'}</small>
                   </div>
                 </li>
               ))}

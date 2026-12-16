@@ -308,39 +308,38 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
   .back-btn{display:inline-grid}
   .profile-grid{grid-template-columns:1fr}
 }
-
-
 /* ==========================================================================
-   NOVA · Horario semanal (ScheduleGrid), modo oscuro e impresión
+   NOVA · Horario semanal/quincenal (ScheduleGrid), modo oscuro e impresión
    ========================================================================== */
 :root{
-  --act-materiales-bg:#fff3b0;--act-materiales-fg:#6b5300;--act-materiales-line:#e0b100;
-  --act-ejercicio-bg:#d9f7e3;--act-ejercicio-fg:#14653a;--act-ejercicio-line:#22c55e;
-  --act-practica-bg:#fde0e0;--act-practica-fg:#9b1c1c;--act-practica-line:#ef4444;
-  --act-sin_asignacion-bg:#f3f4f8;--act-sin_asignacion-fg:#475069;--act-sin_asignacion-line:#7c8aa5;
+  --act-materials-bg:#fff3b0;--act-materials-fg:#6b5300;--act-materials-line:#e0b100;
+  --act-exercise-bg:#d9f7e3;--act-exercise-fg:#14653a;--act-exercise-line:#22c55e;
+  --act-practice-bg:#fde0e0;--act-practice-fg:#9b1c1c;--act-practice-line:#ef4444;
+  --act-other-bg:#f3f4f8;--act-other-fg:#475069;--act-other-line:#7c8aa5;
 }
-.t-MATERIALES{--item-bg:var(--act-materiales-bg);--item-fg:var(--act-materiales-fg);--item-line:var(--act-materiales-line)}
-.t-EJERCICIO{--item-bg:var(--act-ejercicio-bg);--item-fg:var(--act-ejercicio-fg);--item-line:var(--act-ejercicio-line)}
-.t-PRACTICA{--item-bg:var(--act-practica-bg);--item-fg:var(--act-practica-fg);--item-line:var(--act-practica-line)}
-.t-SIN_ASIGNACION{--item-bg:var(--act-sin_asignacion-bg);--item-fg:var(--act-sin_asignacion-fg);--item-line:var(--act-sin_asignacion-line)}
+.t-MATERIALS{--item-bg:var(--act-materials-bg);--item-fg:var(--act-materials-fg);--item-line:var(--act-materials-line)}
+.t-EXERCISE{--item-bg:var(--act-exercise-bg);--item-fg:var(--act-exercise-fg);--item-line:var(--act-exercise-line)}
+.t-PRACTICE{--item-bg:var(--act-practice-bg);--item-fg:var(--act-practice-fg);--item-line:var(--act-practice-line)}
+.t-OTHER{--item-bg:var(--act-other-bg);--item-fg:var(--act-other-fg);--item-line:var(--act-other-line)}
 
-.sched{container-type:inline-size;padding:18px}
+.sched{container-type:inline-size;padding:18px;overflow-x:auto}
 .sched-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;padding:0;list-style:none;color:var(--muted);font-size:13px}
 .sched-legend li{display:flex;align-items:center;gap:8px}
 .sched-dot{width:14px;height:14px;flex:none;border-radius:4px;background:var(--item-bg);border:2px solid var(--item-line)}
-.sched-grid{display:grid;grid-template-columns:36px repeat(5,minmax(0,1fr));gap:6px}
+.sched-grid{display:grid;grid-template-columns:36px repeat(var(--cols,5),minmax(120px,1fr));gap:6px}
 .sched-day{grid-column:var(--col);grid-row:1;padding:8px 4px;border-radius:10px;background:var(--day-bg);text-align:center;line-height:1.2}
-.sched-day:nth-child(1){--day-bg:#fff0b3}
-.sched-day:nth-child(2){--day-bg:#fde4f1}
-.sched-day:nth-child(3){--day-bg:#d9f5e1}
-.sched-day:nth-child(4){--day-bg:#e6e5fb}
-.sched-day:nth-child(5){--day-bg:#fde9d0}
+.sched-day:nth-child(5n+1){--day-bg:#fff0b3}
+.sched-day:nth-child(5n+2){--day-bg:#fde4f1}
+.sched-day:nth-child(5n+3){--day-bg:#d9f5e1}
+.sched-day:nth-child(5n+4){--day-bg:#e6e5fb}
+.sched-day:nth-child(5n+5){--day-bg:#fde9d0}
 .sched-day b{display:block;color:#3b2a63;font-size:13px;font-weight:600}
 .sched-day>span{font-family:var(--serif);font-size:20px;color:#25104a}
 .sched-day.today{box-shadow:0 0 0 2px var(--p700)}
 .sched-long,.sched-n{display:none}
 .sched-block{grid-column:1;grid-row:var(--row);display:grid;place-items:center;color:var(--muted);font-size:13px;font-weight:700}
 .sched-slot{grid-column:var(--col);grid-row:var(--row);display:flex;flex-direction:column;gap:6px;min-width:0}
+.sched-slot.span-2{grid-row:var(--row) / span 2}
 .sched-item{flex:1;min-width:0;min-height:68px;padding:8px 9px;border-left:4px solid var(--item-line);border-radius:10px;background:var(--item-bg);color:var(--item-fg);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
 .sched-item b{display:block;font-weight:700}
 .sched-item.empty{display:grid;place-items:center;border:1px dashed var(--item-line)}
@@ -354,11 +353,10 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
 .sched-notes{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
 .agenda-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 
-/* Narrow containers (phones, small tablets): list grouped by day */
 @container (max-width:599px){
   .sched-grid{grid-template-columns:minmax(0,1fr)}
   .sched-block{display:none}
-  .sched-day,.sched-slot{grid-column:1;grid-row:auto;order:var(--ord)}
+  .sched-day,.sched-slot,.sched-slot.span-2{grid-column:1;grid-row:auto;order:var(--ord)}
   .sched-day{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding:8px 12px;text-align:left}
   .sched-day b{display:inline;font-size:14px}
   .sched-short{display:none}
@@ -369,7 +367,6 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
   .sched-item.empty .sched-n{margin:0}
 }
 
-/* Modo oscuro (solo en pantalla: al imprimir siempre se usa el tema claro) */
 @media screen{
   :root[data-theme="dark"]{
     color-scheme:dark;
@@ -377,10 +374,10 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
     --p50:#231a40;--p100:#2c2250;--p200:#43376f;--ind100:#25264f;
     --okbg:#143824;--ok:#7bd8a3;--offbg:#2b2447;--off:#a9a1c4;--dangerbg:#3b1a1d;--danger:#ff9d96;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
-    --act-materiales-bg:#3a3210;--act-materiales-fg:#f6e08a;--act-materiales-line:#e0b100;
-    --act-ejercicio-bg:#123a27;--act-ejercicio-fg:#a6e8c3;--act-ejercicio-line:#22c55e;
-    --act-practica-bg:#3d1a1d;--act-practica-fg:#ffb3b0;--act-practica-line:#ef4444;
-    --act-sin_asignacion-bg:#1c1636;--act-sin_asignacion-fg:#a9a1c4;--act-sin_asignacion-line:#7c8aa5;
+    --act-materials-bg:#3a3210;--act-materials-fg:#f6e08a;--act-materials-line:#e0b100;
+    --act-exercise-bg:#123a27;--act-exercise-fg:#a6e8c3;--act-exercise-line:#22c55e;
+    --act-practice-bg:#3d1a1d;--act-practice-fg:#ffb3b0;--act-practice-line:#ef4444;
+    --act-other-bg:#1c1636;--act-other-fg:#a9a1c4;--act-other-line:#7c8aa5;
   }
   [data-theme="dark"] :is(.card,.agenda-card,.modal,.btn.ghost,input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],select,textarea){background:#1b1433}
   [data-theme="dark"] .bubble:not(.mine){background:#1b1433}
@@ -391,14 +388,13 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
   [data-theme="dark"] :is(.crumbs,.chip,.chk:has(input:checked),.role-DOCENTE,.act-EDITAR,.act-LOGIN,.avatar.sm,.avatar.lg,.stat .ico,.notif .ico,.link,code,.icon-btn:hover){color:#d6c9f5}
   [data-theme="dark"] :is(.badge.info,.role-SUPERADMIN,.req){color:#b9c0ff}
   [data-theme="dark"] .badge.warn{background:#3a3210;color:#f6e08a}
-  [data-theme="dark"] .sched-day:nth-child(1){--day-bg:#3a3210}
-  [data-theme="dark"] .sched-day:nth-child(2){--day-bg:#3d1a2e}
-  [data-theme="dark"] .sched-day:nth-child(3){--day-bg:#123a27}
-  [data-theme="dark"] .sched-day:nth-child(4){--day-bg:#26264f}
-  [data-theme="dark"] .sched-day:nth-child(5){--day-bg:#3d2a14}
+  [data-theme="dark"] .sched-day:nth-child(5n+1){--day-bg:#3a3210}
+  [data-theme="dark"] .sched-day:nth-child(5n+2){--day-bg:#3d1a2e}
+  [data-theme="dark"] .sched-day:nth-child(5n+3){--day-bg:#123a27}
+  [data-theme="dark"] .sched-day:nth-child(5n+4){--day-bg:#26264f}
+  [data-theme="dark"] .sched-day:nth-child(5n+5){--day-bg:#3d2a14}
 }
 
-/* Impresión limpia del horario */
 @media print{
   @page{size:landscape;margin:10mm}
   .side,.top,.scrim,.toast,.no-print{display:none!important}
@@ -409,6 +405,7 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
   .sched-item{min-height:52px;padding:4px 8px}
   .sched,.sched *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
 /* ==========================================================================
    NOVA · Docente: agenda semanal editable
    ========================================================================== */

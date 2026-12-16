@@ -2,14 +2,6 @@ import { useState } from 'react';
 import FormField from './FormField';
 import Modal from './Modal';
 
-/*
-  Form driven by a list of fields:
-  { key, label, type, required, wide, hint, maxLength, rows, text, options }
-  - type: 'text' (default) | 'email' | 'password' | 'date' | 'textarea' | 'checkbox' | 'multi'
-  - required: true, or 'create' (required only when creating, e.g. the password)
-  - options (multi): array or function (values) => [{ value, label }]
-  `onSubmit(values)` must return a promise or object: { error } keeps the modal open.
-*/
 const isEmpty = (value) => {
   if (Array.isArray(value)) return value.length === 0;
   if (typeof value === 'string') return value.trim() === '';
@@ -37,16 +29,18 @@ export default function EntityFormModal({ title, fields, initialValues, isNew, s
       return;
     }
     setSaving(true);
-    // Text is trimmed; passwords are sent exactly as typed.
     const cleaned = Object.fromEntries(
       fields.map((field) => {
         const value = values[field.key];
         return [field.key, typeof value === 'string' && field.type !== 'password' ? value.trim() : value];
       }),
     );
-    const result = await onSubmit(cleaned);
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await onSubmit(cleaned);
+      if (result?.error) setError(result.error);
+    } catch {
+      setError('Ocurrió un error al guardar. Intenta de nuevo.');
+    } finally {
       setSaving(false);
     }
   };

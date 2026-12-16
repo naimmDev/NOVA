@@ -81,8 +81,8 @@ export function saveAnnouncement(admin, values, announcementId = null) {
   }
   if (!existing) db.anuncios.push(announcement);
 
-  logAction(admin.id, existing ? 'EDITAR' : 'CREAR', 'anuncios', `anuncio: ${titulo}`, announcement.id);
-  if (existing && justPublished) logAction(admin.id, 'PUBLICAR', 'anuncios', `anuncio: ${titulo}`, announcement.id);
+logAction(admin.id, existing ? 'EDITAR' : 'CREAR', 'anuncios', `anuncio: ${titulo}`, announcement.id);
+  if (justPublished) logAction(admin.id, 'PUBLICAR', 'anuncios', `anuncio: ${titulo}`, announcement.id);
   commit();
   return { ok: true };
 }

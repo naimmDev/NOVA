@@ -19,7 +19,7 @@ export default function SuperAdminDashboard() {
         <StatCard icon="users" label="Cuentas en total" value={data.totalAccounts} hint={`${inactive} ${inactive === 1 ? 'inactiva' : 'inactivas'}`} />
         <StatCard icon="shield" label="Administradores" value={data.admins} hint="gestionan la institución" />
         <StatCard icon="book" label="Docentes" value={data.teachers} hint="imparten asignaturas" />
-        <StatCard icon="cap" label="Estudiantes" value={data.students} hint="matriculados" />
+        <StatCard icon="cap" label="Estudiantes" value={data.students} hint="registrados" />
       </div>
       <div className="two">
         <div className="card pad">

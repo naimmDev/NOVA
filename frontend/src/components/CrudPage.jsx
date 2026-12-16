@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ConfirmModal from './ConfirmModal';
 import EmptyState from './EmptyState';
 import EntityFormModal from './EntityFormModal';
@@ -10,16 +10,6 @@ import { useAsyncData } from '../hooks/useAsyncData';
 
 const PAGE_SIZE = 15;
 
-/*
-  Generic management page: table + tabs + search + pagination + create/edit modal + delete.
-  - load(): async function that returns the rows (each with a numeric `id`).
-  - columns: [{ label, render(row, { run }) }]. `run(action, successText)` runs a service call,
-    shows its message and reloads the table (used by the status toggles).
-  - tabs: [{ label, matches(row) }] (optional).
-  - getFields(isNew, row) + defaults + getInitialValues(row) + onSave(values, row): the form.
-  - canCreate / canEdit: set to false for read-only tables.
-  - onDelete(row) + canDelete(row): the delete button (optional).
-*/
 export default function CrudPage({
   title,
   description,
@@ -46,8 +36,12 @@ export default function CrudPage({
   const [tabIndex, setTabIndex] = useState(0);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState(undefined); // undefined = closed, null = new, object = edit
+  const [editing, setEditing] = useState(undefined);
   const [deleting, setDeleting] = useState(null);
+
+  useEffect(() => {
+    if (error && data) showToast(error);
+  }, [error, data, showToast]);
 
   const text = query.trim().toLowerCase();
   const rows = (data ?? []).filter(
@@ -59,14 +53,19 @@ export default function CrudPage({
   const hasActions = canEdit || Boolean(onDelete);
 
   const run = async (action, successText) => {
-    const result = await action();
-    if (result?.error) {
-      showToast(result.error);
-    } else {
-      if (successText) showToast(successText);
-      reload();
+    try {
+      const result = await action();
+      if (result?.error) {
+        showToast(result.error);
+      } else {
+        if (successText) showToast(successText);
+        reload();
+      }
+      return result;
+    } catch {
+      showToast('No se pudo completar la acción. Intenta de nuevo.');
+      return { error: 'Error inesperado' };
     }
-    return result;
   };
 
   const handleSubmit = async (values) => {
@@ -108,10 +107,11 @@ export default function CrudPage({
     return (
       <div className="tbl-wrap">
         <table>
+          <caption style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>{title}</caption>
           <thead>
             <tr>
-              {columns.map((column) => <th key={column.label}>{column.label}</th>)}
-              {hasActions && <th className="r">Acciones</th>}
+              {columns.map((column) => <th key={column.label} scope="col">{column.label}</th>)}
+              {hasActions && <th scope="col" className="r">Acciones</th>}
             </tr>
           </thead>
           <tbody>

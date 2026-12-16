@@ -60,10 +60,11 @@ function fillRounded(ctx, x, y, width, height, radius, color) {
 }
 
 function drawCell(ctx, theme, x, y, items) {
-  const width = CELL_WIDTH - GAP;
-  const height = CELL_HEIGHT - GAP;
   const [first] = items;
-  const colors = theme.types[first && first.tipo in theme.types ? first.tipo : 'SIN_ASIGNACION'];
+  const span = first?.blockSpan === 2 ? 2 : 1;
+  const width = CELL_WIDTH - GAP;
+  const height = CELL_HEIGHT * span - GAP;
+  const colors = theme.types[first && first.activityType in theme.types ? first.activityType : 'OTHER'];
 
   fillRounded(ctx, x, y, width, height, 10, colors.bg);
   if (!first) return;
@@ -76,16 +77,16 @@ function drawCell(ctx, theme, x, y, items) {
   ctx.fillStyle = colors.fg;
   ctx.textBaseline = 'top';
   ctx.font = `700 13px ${theme.font}`;
-  const subject = items.length > 1 ? `${first.subject} (+${items.length - 1})` : first.subject;
+  const subject = items.length > 1 ? `${first.subjectName} (+${items.length - 1})` : first.subjectName;
   ctx.fillText(wrapText(ctx, subject, width - 22, 1)[0] ?? '', x + 12, y + 8);
   ctx.font = `500 12px ${theme.font}`;
-  wrapText(ctx, first.detalle, width - 22, CELL_TEXT_LINES - 1).forEach((line, index) => {
+  wrapText(ctx, first.description, width - 22, span === 2 ? 6 : CELL_TEXT_LINES - 1).forEach((line, index) => {
     ctx.fillText(line, x + 12, y + 26 + index * 15);
   });
   ctx.restore();
 }
 
-function drawSchedule(ctx, theme, { title, subtitle, weekStart, cells }, width, height) {
+function drawSchedule(ctx, theme, { title, subtitle, startDate, cells }, width, height) {
   ctx.fillStyle = theme.page;
   ctx.fillRect(0, 0, width, height);
 
@@ -103,10 +104,11 @@ function drawSchedule(ctx, theme, { title, subtitle, weekStart, cells }, width, 
   ctx.textAlign = 'center';
   WEEKDAYS.forEach((day, index) => {
     const x = gridLeft + index * CELL_WIDTH;
+    const date = addDays(startDate, day.id - 1);
     fillRounded(ctx, x, gridTop, CELL_WIDTH - GAP, HEADER_HEIGHT - GAP, 10, theme.head);
     ctx.fillStyle = theme.ink;
     ctx.font = `700 13px ${theme.font}`;
-    ctx.fillText(`${day.label} ${Number(addDays(weekStart, day.id - 1).slice(-2))}`, x + (CELL_WIDTH - GAP) / 2, gridTop + 25);
+    ctx.fillText(`${day.label} ${Number(date.slice(-2))}`, x + (CELL_WIDTH - GAP) / 2, gridTop + 25);
   });
 
   ctx.textBaseline = 'middle';
@@ -119,8 +121,11 @@ function drawSchedule(ctx, theme, { title, subtitle, weekStart, cells }, width, 
 
   ctx.textAlign = 'left';
   WEEKDAYS.forEach((day, dayIndex) => {
+    const date = addDays(startDate, day.id - 1);
     for (let block = 1; block <= BLOCK_COUNT; block += 1) {
-      const items = cells.filter((cell) => cell.dia === day.id && cell.bloque === block);
+      const prevItems = cells.filter((cell) => cell.date === date && cell.blockNumber === block - 1);
+      const items = cells.filter((cell) => cell.date === date && cell.blockNumber === block);
+      if (prevItems.some((item) => item.blockSpan === 2) && !items.length) continue;
       drawCell(ctx, theme, gridLeft + dayIndex * CELL_WIDTH, gridTop + HEADER_HEIGHT + (block - 1) * CELL_HEIGHT, items);
     }
   });
@@ -136,7 +141,6 @@ function drawSchedule(ctx, theme, { title, subtitle, weekStart, cells }, width, 
   });
 }
 
-// Draws the schedule on a canvas (no external libraries) and downloads it as a PNG.
 export function downloadScheduleImage(schedule) {
   const theme = readTheme();
   const width = PADDING * 2 + LABEL_WIDTH + CELL_WIDTH * WEEKDAYS.length;
@@ -158,7 +162,7 @@ export function downloadScheduleImage(schedule) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `nova-horario-${schedule.weekStart}.png`;
+      link.download = `nova-horario-${schedule.startDate}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();

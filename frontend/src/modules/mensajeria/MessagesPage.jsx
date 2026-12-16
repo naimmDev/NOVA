@@ -23,13 +23,15 @@ export default function MessagesPage() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [newOpen, setNewOpen] = useState(false);
+  const [sending, setSending] = useState(false);
   const threadRef = useRef(null);
 
   const text = query.trim().toLowerCase();
-  const conversations = getConversationsForUser(user.id).filter(
+  const allConversations = getConversationsForUser(user.id);
+  const conversations = allConversations.filter(
     (conversation) => !text || getFullName(conversation.participant).toLowerCase().includes(text),
   );
-  const selected = getConversationsForUser(user.id).find((conversation) => conversation.id === selectedId) ?? null;
+  const selected = allConversations.find((conversation) => conversation.id === selectedId) ?? null;
   const messages = selected ? getMessages(selected.id, user.id) : [];
 
   // Opening a conversation marks its messages as read (RF-13).
@@ -47,16 +49,23 @@ export default function MessagesPage() {
     setDraft('');
   };
 
-  const handleSend = () => {
-    const result = sendMessage({ conversationId: selected.id, senderId: user.id, contenido: draft });
-    if (result.error) setError(result.error);
-    else {
-      setDraft('');
-      setError('');
+  const handleSend = async () => {
+    if (sending || !selected) return;
+    setSending(true);
+    try {
+      const result = await sendMessage({ conversationId: selected.id, senderId: user.id, contenido: draft });
+      if (result?.error) setError(result.error);
+      else {
+        setDraft('');
+        setError('');
+      }
+    } finally {
+      setSending(false);
     }
   };
 
   const handleKeyDown = (event) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       handleSend();
@@ -106,7 +115,7 @@ export default function MessagesPage() {
                   <small className="muted"> · {ROLE_LABELS[selected.participant?.rol]}</small>
                 </div>
               </div>
-              <div className="thread" ref={threadRef}>
+              <div className="thread" ref={threadRef} role="log" aria-live="polite">
                 {messages.map((message) => (
                   <div key={message.id} className={`bubble${message.remitenteId === user.id ? ' mine' : ''}`}>
                     {message.contenido}
@@ -118,7 +127,9 @@ export default function MessagesPage() {
               <div className="composer">
                 <textarea rows="2" value={draft} placeholder="Escribe un mensaje…" aria-label="Mensaje"
                   onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKeyDown} />
-                <button type="button" className="btn primary" onClick={handleSend}><Icon name="send" /> Enviar</button>
+                <button type="button" className="btn primary" onClick={handleSend} disabled={sending}>
+                  <Icon name="send" /> {sending ? 'Enviando…' : 'Enviar'}
+                </button>
               </div>
             </>
           ) : (

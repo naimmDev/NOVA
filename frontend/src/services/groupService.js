@@ -10,13 +10,13 @@ export async function listGroups() {
     .map((group) => {
       const teacherIds = db.docentesGrupos.filter((row) => row.grupoId === group.id).map((row) => row.docenteId);
       const studentIds = db.estudiantesGrupos.filter((row) => row.grupoId === group.id).map((row) => row.estudianteId);
-      const agendaCount = db.agendasGrupos.filter((row) => row.grupoId === group.id).length;
+      const scheduleCount = db.scheduleBlocks.filter((row) => row.groupId === group.id).length;
+      const agendaCount = db.agendaCells.filter((row) => row.groupId === group.id).length;
       return {
         ...group,
         teacherNames: db.usuarios.filter((user) => teacherIds.includes(user.id)).map((user) => getFullName(user)),
         studentCount: db.usuarios.filter((user) => user.activo && studentIds.includes(user.id)).length,
-        // A group in use cannot be deleted: it can only be deactivated.
-        isInUse: teacherIds.length + studentIds.length + agendaCount > 0,
+        isInUse: teacherIds.length + studentIds.length + scheduleCount + agendaCount > 0,
       };
     })
     .sort(byName);
@@ -60,7 +60,9 @@ export function deleteGroup(admin, groupId) {
   const inUse =
     db.docentesGrupos.some((row) => row.grupoId === groupId) ||
     db.estudiantesGrupos.some((row) => row.grupoId === groupId) ||
-    db.agendasGrupos.some((row) => row.grupoId === groupId);
+    db.scheduleBlocks.some((row) => row.groupId === groupId) ||
+    db.agendaCells.some((row) => row.groupId === groupId) ||
+    db.agendaGroupNotes.some((row) => row.groupId === groupId);
   if (inUse) return { error: 'El grupo tiene docentes, estudiantes o agendas asociados. Desactívalo en su lugar.' };
 
   db.grupos = db.grupos.filter((item) => item.id !== groupId);
