@@ -1,12 +1,6 @@
-/*
-  TEMPORARY MOCK. Mirrors the tables of prisma/schema.prisma (same names, in camelCase)
-  and keeps the data in localStorage. When the backend API exists, the files in
-  /services are replaced by real HTTP calls and this file is deleted.
-  Passwords are NOT stored here: the real API never returns passwordHash.
-*/
-import { toDateString } from '../utils/formatters';
+import { addDays, getWeekStart, toDateString } from '../utils/formatters';
 
-const STORAGE_KEY = 'nova_mock_db_v3';
+const STORAGE_KEY = 'nova_mock_db_v6';
 const MAX_LOG_ENTRIES = 200;
 const MINUTES_PER_DAY = 1440;
 
@@ -19,24 +13,36 @@ const dateFromToday = (days) => {
 };
 
 function buildSeed() {
-  const user = (id, codigo, nombre, apellido, email, rol, activo = true) => ({
-    id, codigo, nombre, apellido, email, rol, activo, createdAt: daysFromNow(-40 + id),
+  const currentMonday = getWeekStart();
+  const nextMonday = addDays(currentMonday, 7);
+  const pastMonday = addDays(currentMonday, -7);
+
+  const user = (id, codigo, nombre, apellido, email, rol, activo = true, cedula = null) => ({
+    id, codigo, nombre, apellido, email, rol, activo, cedula, createdAt: daysFromNow(-40 + id),
   });
-  const agenda = (id, docenteId, asignaturaId, periodo, actividades, start, end, observaciones, publicada) => ({
-    id, docenteId, asignaturaId, periodo, actividades, observaciones, publicada,
-    fechaInicio: dateFromToday(start),
-    fechaFin: dateFromToday(end),
+  const agenda = (id, teacherId, period, startDate, endDate, isPublished) => ({
+    id,
+    teacherId,
+    period,
+    startDate,
+    endDate,
+    isPublished,
+    notifiedAt: isPublished ? daysFromNow(-2) : null,
     createdAt: daysFromNow(-5),
-    updatedAt: daysFromNow(-5),
+    updatedAt: daysFromNow(-2),
   });
-    const slot = (agendaId, dia, bloque, tipo, detalle) => ({ agendaId, dia, bloque, tipo, detalle });
-      const classSlot = (docenteId, dia, bloque, grupoId, asignaturaId) => ({ docenteId, dia, bloque, grupoId, asignaturaId });
+  const cell = (id, agendaId, date, blockNumber, blockSpan, groupId, subjectId, activityType, description) => ({
+    id, agendaId, date, blockNumber, blockSpan, groupId, subjectId, activityType, description,
+  });
+  const classSlot = (teacherId, dayOfWeek, blockNumber, groupId, subjectId) => ({
+    teacherId, dayOfWeek, blockNumber, groupId, subjectId,
+  });
   const auditEntry = (id, usuarioId, accion, tablaAfectada, descripcion, days) => ({
     id, usuarioId, accion, tablaAfectada, registroId: null, descripcion, fecha: daysFromNow(-days),
   });
 
   return {
-    config: { escuela: 'C.E.B.G Aminta Martínez' },
+    config: { escuela: 'C.E.B.G. Aminta Martínez' },
     usuarios: [
       user(1, 'SA-001', 'Laura', 'Mendoza', 'superadmin@nova.edu', 'SUPERADMIN'),
       user(2, 'ADM-001', 'Carlos', 'Rojas', 'admin@nova.edu', 'ADMIN'),
@@ -44,12 +50,12 @@ function buildSeed() {
       user(4, 'DOC-001', 'Andrés', 'Villarreal', 'andres.villarreal@nova.edu', 'DOCENTE'),
       user(5, 'DOC-002', 'Sofía', 'Castillo', 'sofia.castillo@nova.edu', 'DOCENTE'),
       user(6, 'DOC-003', 'Ricardo', 'Batista', 'ricardo.batista@nova.edu', 'DOCENTE'),
-      user(7, 'EST-001', 'Valentina', 'Pérez', 'valentina.perez@nova.edu', 'ESTUDIANTE'),
-      user(8, 'EST-002', 'Mateo', 'Gómez', 'mateo.gomez@nova.edu', 'ESTUDIANTE'),
-      user(9, 'EST-003', 'Isabella', 'Chen', 'isabella.chen@nova.edu', 'ESTUDIANTE'),
-      user(10, 'EST-004', 'Daniel', 'Herrera', 'daniel.herrera@nova.edu', 'ESTUDIANTE'),
-      user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'ESTUDIANTE'),
-      user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'ESTUDIANTE', false),
+      user(7, 'EST-001', 'Valentina', 'Pérez', 'valentina.perez@nova.edu', 'ESTUDIANTE', true, '8-1024-512'),
+      user(8, 'EST-002', 'Mateo', 'Gómez', 'mateo.gomez@nova.edu', 'ESTUDIANTE', true, '8-1019-284'),
+      user(9, 'EST-003', 'Isabella', 'Chen', 'isabella.chen@nova.edu', 'ESTUDIANTE', true, '8-1015-903'),
+      user(10, 'EST-004', 'Daniel', 'Herrera', 'daniel.herrera@nova.edu', 'ESTUDIANTE', true, '8-1021-337'),
+      user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'ESTUDIANTE', true, '8-998-1402'),
+      user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'ESTUDIANTE', false, '8-1002-719'),
     ],
     grupos: [
       { id: 1, nombre: '10°A', activo: true },
@@ -78,52 +84,50 @@ function buildSeed() {
       { estudianteId: 9, grupoId: 2 }, { estudianteId: 10, grupoId: 2 },
       { estudianteId: 11, grupoId: 3 }, { estudianteId: 12, grupoId: 3 },
     ],
+
     agendas: [
-      agenda(1, 4, 1, 'SEMANAL', 'Lunes: repaso de ecuaciones lineales.\nMiércoles: taller en parejas.\nViernes: quiz corto de 20 minutos.', -1, 5, 'Traer calculadora y cuaderno cuadriculado.', true),
-      agenda(2, 5, 2, 'QUINCENAL', 'Lectura del cuento asignado y resumen de una página.\nDebate en clase sobre el final.', -3, 11, null, true),
-      agenda(3, 4, 1, 'SEMANAL', 'Introducción a funciones.', 6, 12, 'Borrador pendiente de revisar.', false),
-      agenda(4, 6, 4, 'SEMANAL', 'Práctica oral: presentación personal de 2 minutos.', 0, 4, 'Dirigida a estudiantes que necesitan refuerzo.', true),
-      agenda(5, 5, 3, 'QUINCENAL', 'Informe del laboratorio de la quincena anterior.', -20, -6, null, true),
-      agenda(6, 6, 4, 'SEMANAL', 'Vocabulario de la unidad 3 y ejercicios del libro.', -14, -8, null, true),
-      agenda(7, 4, 1, 'SEMANAL', 'Repaso general para la evaluación.', 8, 12, 'Se confirmará la fecha exacta en clase.', true),
+      agenda(1, 4, 'WEEKLY', currentMonday, addDays(currentMonday, 4), true),
+      agenda(2, 5, 'WEEKLY', currentMonday, addDays(currentMonday, 4), true),
+      agenda(3, 6, 'WEEKLY', currentMonday, addDays(currentMonday, 4), true),
+      agenda(4, 4, 'WEEKLY', nextMonday, addDays(nextMonday, 4), false),
+      agenda(5, 4, 'WEEKLY', pastMonday, addDays(pastMonday, 4), true),
     ],
-    agendasGrupos: [
-      { agendaId: 1, grupoId: 1 }, { agendaId: 2, grupoId: 2 }, { agendaId: 2, grupoId: 3 },
-      { agendaId: 3, grupoId: 2 }, { agendaId: 5, grupoId: 3 }, { agendaId: 6, grupoId: 1 },
-      { agendaId: 7, grupoId: 1 },
+    agendaCells: [
+      cell(1, 1, currentMonday, 1, 2, 1, 1, 'MATERIALS', 'Repaso de ecuaciones lineales (bloque doble).'),
+      cell(2, 1, addDays(currentMonday, 2), 2, 1, 1, 1, 'PRACTICE', 'Taller en parejas sobre sistemas 2x2.'),
+      cell(3, 1, addDays(currentMonday, 4), 2, 1, 1, 1, 'EXERCISE', 'Quiz corto de 20 minutos.'),
+      cell(4, 1, addDays(currentMonday, 1), 3, 1, 2, 1, 'EXERCISE', 'Guía de problemas de aplicación.'),
+      cell(5, 2, currentMonday, 1, 1, 2, 2, 'MATERIALS', 'Lectura del cuento asignado y resumen.'),
+      cell(6, 2, addDays(currentMonday, 1), 2, 1, 3, 2, 'PRACTICE', 'Debate en clase sobre el final.'),
+      cell(7, 3, currentMonday, 4, 1, 1, 4, 'PRACTICE', 'Práctica oral: presentación personal de 2 minutos.'),
+      cell(8, 4, nextMonday, 1, 2, 1, 1, 'OTHER', 'Introducción a funciones lineales.'),
+      cell(9, 5, pastMonday, 1, 2, 1, 1, 'MATERIALS', 'Repaso general de la unidad anterior.'),
     ],
-    agendasEstudiantes: [{ agendaId: 4, estudianteId: 7 }],
+    agendaGroupNotes: [
+      { agendaId: 1, groupId: 1, note: 'Traer calculadora y cuaderno cuadriculado.' },
+      { agendaId: 2, groupId: 3, note: 'Entregar el resumen firmado al inicio de la clase.' },
+      { agendaId: 4, groupId: 1, note: 'Borrador pendiente de revisar.' },
+    ],
+    scheduleBlocks: [
+      classSlot(4, 1, 1, 1, 1), classSlot(4, 1, 2, 1, 1), classSlot(4, 1, 3, 2, 1),
+      classSlot(4, 2, 1, 1, 1), classSlot(4, 2, 3, 2, 1),
+      classSlot(4, 3, 2, 1, 1), classSlot(4, 3, 4, 2, 1),
+      classSlot(4, 4, 1, 2, 1), classSlot(4, 4, 3, 1, 1),
+      classSlot(4, 5, 2, 1, 1), classSlot(4, 5, 5, 2, 1),
+      classSlot(5, 1, 1, 2, 2), classSlot(5, 1, 3, 3, 3),
+      classSlot(5, 2, 2, 3, 2), classSlot(5, 2, 4, 2, 3),
+      classSlot(5, 3, 1, 3, 2), classSlot(5, 4, 2, 2, 2),
+      classSlot(5, 4, 5, 3, 3), classSlot(5, 5, 1, 2, 3),
+      classSlot(6, 1, 4, 1, 4), classSlot(6, 2, 3, 3, 4),
+      classSlot(6, 3, 3, 1, 4), classSlot(6, 4, 4, 3, 4),
+      classSlot(6, 5, 3, 1, 4), classSlot(6, 5, 6, 3, 4),
+    ],
+
     anuncios: [
       { id: 1, autorId: 2, titulo: 'Reunión de padres de familia', contenido: 'La reunión del segundo trimestre será el viernes a las 6:00 p. m. en el auditorio.', publicado: true, fechaCreacion: daysFromNow(-4), fechaPublicacion: daysFromNow(-4), fechaRetiro: null },
       { id: 2, autorId: 2, titulo: 'Feria de ciencias', contenido: 'Las inscripciones de proyectos abren la próxima semana.', publicado: false, fechaCreacion: daysFromNow(-1), fechaPublicacion: null, fechaRetiro: null },
       { id: 3, autorId: 3, titulo: 'Jornada de limpieza', contenido: 'La jornada ya se realizó. Gracias a todos por participar.', publicado: true, fechaCreacion: daysFromNow(-10), fechaPublicacion: daysFromNow(-10), fechaRetiro: dateFromToday(-2) },
       { id: 4, autorId: 2, titulo: 'Uniforme de educación física', contenido: 'A partir del lunes se usará el uniforme completo en las clases de educación física.\nGracias por su colaboración.', publicado: true, fechaCreacion: daysFromNow(-1), fechaPublicacion: daysFromNow(-1), fechaRetiro: dateFromToday(10) },
-    ],
-        // Schedule cells of each agenda: weekday (1 = Monday ... 5 = Friday), block (1-8) and activity type.
-    agendasBloques: [
-      slot(1, 1, 1, 'MATERIALES', 'Repaso de ecuaciones lineales'),
-      slot(1, 3, 3, 'PRACTICA', 'Taller en parejas'),
-      slot(1, 5, 2, 'EJERCICIO', 'Quiz corto de 20 minutos'),
-      slot(2, 2, 2, 'MATERIALES', 'Lectura del cuento y resumen de una página'),
-      slot(2, 4, 3, 'PRACTICA', 'Debate en clase sobre el final'),
-      slot(3, 1, 1, 'SIN_ASIGNACION', 'Introducción a funciones'),
-      slot(4, 2, 4, 'PRACTICA', 'Práctica oral: presentación personal de 2 minutos'),
-      slot(4, 4, 4, 'PRACTICA', 'Práctica oral: presentación personal de 2 minutos'),
-      slot(5, 3, 5, 'EJERCICIO', 'Informe del laboratorio'),
-      slot(6, 2, 2, 'MATERIALES', 'Vocabulario de la unidad 3'),
-      slot(6, 4, 2, 'EJERCICIO', 'Ejercicios del libro'),
-      slot(7, 2, 1, 'MATERIALES', 'Repaso general'),
-      slot(7, 4, 2, 'EJERCICIO', 'Evaluación (fecha por confirmar)'),
-    ],
-        // Base timetable assigned by the administration: who teaches which group and subject in each block.
-    horarioDocente: [
-      classSlot(4, 1, 1, 1, 1), classSlot(4, 1, 2, 2, 1), classSlot(4, 2, 1, 1, 1), classSlot(4, 2, 3, 2, 1),
-      classSlot(4, 3, 2, 1, 1), classSlot(4, 3, 4, 2, 1), classSlot(4, 4, 1, 2, 1), classSlot(4, 4, 3, 1, 1),
-      classSlot(4, 5, 2, 1, 1), classSlot(4, 5, 5, 2, 1),
-      classSlot(5, 1, 1, 2, 2), classSlot(5, 1, 3, 3, 3), classSlot(5, 2, 2, 3, 2), classSlot(5, 2, 4, 2, 3),
-      classSlot(5, 3, 1, 3, 2), classSlot(5, 4, 2, 2, 2), classSlot(5, 4, 5, 3, 3), classSlot(5, 5, 1, 2, 3),
-      classSlot(6, 1, 2, 1, 4), classSlot(6, 2, 3, 3, 4), classSlot(6, 3, 3, 1, 4),
-      classSlot(6, 4, 4, 3, 4), classSlot(6, 5, 3, 1, 4), classSlot(6, 5, 6, 3, 4),
     ],
 
     conversaciones: [
@@ -152,7 +156,6 @@ function buildSeed() {
       { id: 3, usuarioId: 7, tipo: 'ANUNCIO', titulo: 'Uniforme de educación física', mensaje: 'Hay un nuevo anuncio en el portal.', leida: false, createdAt: daysFromNow(-1) },
       { id: 4, usuarioId: 4, tipo: 'ANUNCIO', titulo: 'Uniforme de educación física', mensaje: 'Hay un nuevo anuncio en el portal.', leida: false, createdAt: daysFromNow(-1) },
     ],
-    // Newest first, like the entries added by logAction.
     bitacora: [
       auditEntry(5, 2, 'CREAR', 'anuncios', 'anuncio: Feria de ciencias', 1),
       auditEntry(4, 2, 'DESACTIVAR', 'usuarios', 'estudiante: Gabriel Ortiz', 1.5),
@@ -166,8 +169,7 @@ function buildSeed() {
 function loadDb() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-            if (stored?.usuarios && stored?.mensajesLectura && stored?.agendasBloques) {
-      stored.horarioDocente ??= buildSeed().horarioDocente;
+    if (stored?.usuarios && stored?.anuncios && stored?.mensajesLectura && stored?.agendaCells && stored?.scheduleBlocks) {
       return stored;
     }
   } catch {
@@ -180,13 +182,12 @@ function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch {
-    /* storage unavailable: the data lives only in memory */
+    /* storage unavailable */
   }
 }
 
 export const db = loadDb();
 
-// Tiny store so React components re-render after every change (see hooks/useDbVersion.js).
 const listeners = new Set();
 let version = 0;
 
@@ -205,7 +206,6 @@ export function commit() {
 
 export const nextId = (table) => Math.max(0, ...db[table].map((row) => row.id)) + 1;
 
-// Does not commit: the caller commits once after all its changes.
 export function logAction(userId, accion, tablaAfectada, descripcion, registroId = null) {
   db.bitacora.unshift({
     id: nextId('bitacora'), usuarioId: userId, accion, tablaAfectada, registroId, descripcion,

@@ -20,7 +20,7 @@ const ROLE_CONFIG = {
     singular: 'docente',
     personLabel: 'Docente',
     createdText: 'Docente creado',
-    description: 'Registra a los docentes y asígnales los grupos y asignaturas que atienden.',
+    description: 'Registra a los estudiantes y colócalos en su grupo.',
     groupLabel: 'Grupos que atiende',
     subjectLabel: 'Asignaturas que imparte',
     extraColumns: [
@@ -114,6 +114,7 @@ function UsersPage({ role }) {
       render: (row, { run }) => (
         <ActiveStatusBadge
           active={row.activo}
+          confirmMessage={`¿Desactivar a ${getFullName(row)}?`}
           onToggle={canToggleUser(actor, row)
             ? () => run(() => setUserActive(actor, row.id, !row.activo), 'Estado actualizado')
             : undefined}

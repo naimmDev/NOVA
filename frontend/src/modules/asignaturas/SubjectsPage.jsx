@@ -22,6 +22,7 @@ export default function SubjectsPage() {
       render: (row, { run }) => (
         <ActiveStatusBadge
           active={row.activo}
+          confirmMessage={`¿Desactivar la asignatura ${row.nombre}?`}
           onToggle={() => run(() => setSubjectActive(user, row.id, !row.activo), 'Estado actualizado')}
         />
       ),

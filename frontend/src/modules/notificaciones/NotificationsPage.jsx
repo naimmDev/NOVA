@@ -16,6 +16,7 @@ const TYPE_CONFIG = {
   ANUNCIO: { icon: 'bell', target: '#announcements' },
   MENSAJE: { icon: 'message', target: '#messages' },
 };
+const DEFAULT_TYPE = { icon: 'bell', target: '#notifications' };
 
 export default function NotificationsPage() {
   useDbVersion();
@@ -36,7 +37,7 @@ export default function NotificationsPage() {
         {notifications.length ? (
           <ul className="notif-list">
             {notifications.map((notification) => {
-              const config = TYPE_CONFIG[notification.tipo];
+              const config = TYPE_CONFIG[notification.tipo] ?? DEFAULT_TYPE;
               return (
                 <li key={notification.id}>
                   <a href={config.target} className={`notif${notification.leida ? '' : ' new'}`} onClick={() => markNotificationRead(notification.id, user.id)}>

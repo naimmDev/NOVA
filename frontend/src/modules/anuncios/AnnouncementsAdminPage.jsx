@@ -52,6 +52,7 @@ export default function AnnouncementsAdminPage() {
             tone={view.tone}
             label={view.label}
             actionLabel={withdraw ? 'Clic para retirar' : 'Clic para publicar'}
+            confirmMessage={withdraw ? `¿Retirar el anuncio «${row.titulo}»?` : undefined}
             onToggle={() => run(
               () => setAnnouncementPublished(user, row.id, !row.publicado),
               withdraw ? 'Anuncio retirado' : 'Anuncio publicado',

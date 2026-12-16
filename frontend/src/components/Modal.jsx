@@ -7,7 +7,6 @@ export default function Modal({ title, onClose, footer, children }) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
 
-  // Keeps the latest onClose without re-running the focus effect on every parent render.
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
@@ -15,6 +14,8 @@ export default function Modal({ title, onClose, footer, children }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     const previouslyFocused = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     dialog.focus();
 
     const handleKeyDown = (event) => {
@@ -33,7 +34,6 @@ export default function Modal({ title, onClose, footer, children }) {
       const last = items[items.length - 1];
       const active = document.activeElement;
 
-      // Keep Tab / Shift+Tab cycling inside the dialog.
       if (event.shiftKey && (active === first || active === dialog)) {
         event.preventDefault();
         last.focus();
@@ -46,6 +46,7 @@ export default function Modal({ title, onClose, footer, children }) {
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
       previouslyFocused?.focus?.();
     };
   }, []);

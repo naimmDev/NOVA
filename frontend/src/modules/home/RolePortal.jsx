@@ -5,15 +5,16 @@ import { getUnreadMessageCount } from '../../services/messageService';
 import { getUnreadNotificationCount } from '../../services/notificationService';
 import { useAuth } from '../auth/AuthContext';
 
-// Layout shared by the student and teacher portals: sidebar + the page of the active section.
+// Layout shared by all four portals (SuperAdmin, Admin, Teacher, Student).
 export default function RolePortal({ roleLabel, sections, pages }) {
   useDbVersion();
   const { user, signOut } = useAuth();
   const activeId = useHashSection(sections);
   const Page = pages[activeId];
+  const sectionIds = new Set(sections.map((section) => section.id));
   const badges = {
-    messages: getUnreadMessageCount(user.id),
-    notifications: getUnreadNotificationCount(user.id),
+    ...(sectionIds.has('messages') ? { messages: getUnreadMessageCount(user.id) } : {}),
+    ...(sectionIds.has('notifications') ? { notifications: getUnreadNotificationCount(user.id) } : {}),
   };
 
   return (

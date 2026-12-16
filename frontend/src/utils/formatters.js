@@ -5,7 +5,7 @@ export const ROLE_LABELS = {
   ESTUDIANTE: 'Estudiante',
 };
 
-export const PERIOD_LABELS = { SEMANAL: 'Semanal', QUINCENAL: 'Quincenal' };
+export const PERIOD_LABELS = { WEEKLY: 'Semanal', BIWEEKLY: 'Quincenal' };
 
 const DATE_ONLY_LENGTH = 10;
 const pad = (value) => String(value).padStart(2, '0');
@@ -20,9 +20,6 @@ export const getTodayString = () => toDateString();
 // Dates may arrive as "YYYY-MM-DD" or as a full ISO string; keep only the day.
 export const toDateOnly = (value) => String(value ?? '').slice(0, DATE_ONLY_LENGTH);
 
-// For CALENDAR-DAY fields without a time (fechaInicio, fechaFin, fechaRetiro).
-// Uses the day as stored and ignores the timezone, so "2026-10-20T00:00:00.000Z"
-// is not shown as October 19 in Panama (UTC-5).
 export function formatDate(value) {
   if (!value) return '—';
   return new Date(`${toDateOnly(value)}T12:00:00`).toLocaleDateString('es-PA', {
@@ -32,7 +29,6 @@ export function formatDate(value) {
   });
 }
 
-// For real TIMESTAMPS (fechaPublicacion, createdAt): the day depends on the local timezone.
 export function formatLocalDate(value) {
   if (!value) return '—';
   return new Date(value).toLocaleDateString('es-PA', {
@@ -43,6 +39,7 @@ export function formatLocalDate(value) {
 }
 
 export function formatDateTime(value) {
+  if (!value) return '—';
   return new Date(value).toLocaleString('es-PA', {
     day: '2-digit',
     month: 'short',
@@ -52,10 +49,12 @@ export function formatDateTime(value) {
 }
 
 export function formatTime(value) {
+  if (!value) return '—';
   return new Date(value).toLocaleTimeString('es-PA', { hour: '2-digit', minute: '2-digit' });
 }
 
 export function timeAgo(value) {
+  if (!value) return '—';
   const minutes = Math.round((Date.now() - new Date(value)) / 60000);
   if (minutes < 1) return 'ahora';
   if (minutes < 60) return `hace ${minutes} min`;
@@ -68,7 +67,7 @@ export const getFullName = (user) => (user ? `${user.nombre} ${user.apellido}` :
 export const getInitials = (user) =>
   ((user?.nombre?.[0] ?? '') + (user?.apellido?.[0] ?? '')).toUpperCase();
 
-// ---------- Weekly schedule ----------
+// ---------- Weekly / Biweekly schedule ----------
 export const WEEKDAYS = [
   { id: 1, short: 'Lun', label: 'Lunes' },
   { id: 2, short: 'Mar', label: 'Martes' },
@@ -80,10 +79,10 @@ export const WEEKDAYS = [
 export const BLOCK_COUNT = 8;
 export const RECESS_AFTER_BLOCK = 4;
 export const ACTIVITY_TYPES = {
-  MATERIALES: 'Materiales',
-  EJERCICIO: 'Ejercicio / Evaluación',
-  PRACTICA: 'Práctica / Taller',
-  SIN_ASIGNACION: 'Sin asignación / Tema nuevo',
+  MATERIALS: 'Materiales',
+  EXERCISE: 'Ejercicio / Evaluación',
+  PRACTICE: 'Práctica / Taller',
+  OTHER: 'Sin asignación / Tema nuevo',
 };
 
 // "YYYY-MM-DD" plus a number of days (noon avoids daylight-saving edge cases).

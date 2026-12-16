@@ -29,6 +29,7 @@ export default function AllUsersPage() {
       render: (row, { run }) => (
         <ActiveStatusBadge
           active={row.activo}
+          confirmMessage={`¿Desactivar a ${getFullName(row)}?`}
           onToggle={canToggleUser(actor, row)
             ? () => run(() => setUserActive(actor, row.id, !row.activo), 'Estado actualizado')
             : undefined}
@@ -40,7 +41,7 @@ export default function AllUsersPage() {
   return (
     <CrudPage
       title="Usuarios"
-      description="Consulta todas las cuentas del sistema. Aquí puedes activar o desactivar cuentas; la edición se hace desde cada rol."
+      description="Consulta todas las cuentas del sistema y activa o desactiva su acceso. La creación y edición de administradores se realiza desde «Administradores»."
       singular="usuario"
       load={() => listUsers(ALL_ROLES)}
       columns={columns}

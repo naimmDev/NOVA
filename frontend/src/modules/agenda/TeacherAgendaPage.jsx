@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AssignmentModal from './AssignmentModal';
+import ConfirmModal from '../../components/ConfirmModal';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
@@ -7,78 +8,168 @@ import ScheduleGrid from '../../components/ScheduleGrid';
 import { useToast } from '../../components/ToastProvider';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useDbVersion } from '../../hooks/useDbVersion';
-import { getTeacherWeek, saveTeacherWeek } from '../../services/agendaService';
-import { RECESS_AFTER_BLOCK, WEEKDAYS, addDays, formatDate, getFullName, getWeekStart } from '../../utils/formatters';
+import { getPeriodDays, getTeacherWeek, saveTeacherWeek } from '../../services/agendaService';
+import { BLOCK_COUNT, RECESS_AFTER_BLOCK, addDays, formatDate, getFullName, getWeekStart } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
+const FIXED_PERIOD = 'WEEKLY';
 const DAYS_PER_WEEK = 7;
+
 const STATUS_BADGES = {
   PUBLISHED: { label: 'Publicada', className: 'ok' },
-  DRAFT: { label: 'Borrador guardado', className: 'off' },
+  DRAFT: { label: 'Borrador', className: 'off' },
   NEW: { label: 'Sin publicar', className: 'off' },
 };
 const UNSAVED_BADGE = { label: 'Cambios sin guardar', className: 'warn' };
-const CLEARED_CELL = { tipo: 'SIN_ASIGNACION', detalle: '' };
+const CLEARED_CELL = { activityType: 'OTHER', description: '', blockSpan: 1 };
 
 export default function TeacherAgendaPage() {
   const version = useDbVersion();
   const { user } = useAuth();
   const showToast = useToast();
-  const [weekStart, setWeekStart] = useState(() => getWeekStart());
-  const [edits, setEdits] = useState({}); // "dia-bloque" -> { tipo, detalle } not saved yet
-  const [noteEdits, setNoteEdits] = useState({}); // grupoId -> text not saved yet
+  const [startDate, setStartDate] = useState(() => getWeekStart());
+  const [edits, setEdits] = useState({});
+  const [noteEdits, setNoteEdits] = useState({});
   const [noteGroupId, setNoteGroupId] = useState(null);
   const [editingKey, setEditingKey] = useState(null);
-  const { data, loading, error, reload } = useAsyncData(() => getTeacherWeek(user.id, weekStart), [user.id, weekStart, version]);
+  const [confirmUnpublish, setConfirmUnpublish] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const weekEnd = addDays(weekStart, WEEKDAYS.length - 1);
-  const weekLabel = `${formatDate(weekStart)} – ${formatDate(weekEnd)}`;
+  const { data, loading, error, reload } = useAsyncData(
+    () => getTeacherWeek(user.id, startDate, FIXED_PERIOD),
+    [user.id, startDate, version],
+  );
+
+  const endDate = data?.agenda.endDate ?? addDays(startDate, 4);
+  const rangeLabel = `${formatDate(startDate)} – ${formatDate(endDate)}`;
   const isDirty = Object.keys(edits).length > 0 || Object.keys(noteEdits).length > 0;
 
-  const cells = (data?.cells ?? []).map((cell) => ({ ...cell, ...edits[cell.key] }));
-  const notes = { ...data?.notes, ...noteEdits };
-  const activeGroupId = noteGroupId ?? data?.groups[0]?.id;
-  const canEditNote = Boolean(data?.editable) && cells.some((cell) => cell.grupoId === activeGroupId && cell.detalle.trim());
+  const storedByKey = new Map((data?.cells ?? []).map((cell) => [`${cell.date}-${cell.blockNumber}`, cell]));
+  const periodDays = getPeriodDays(startDate, FIXED_PERIOD);
+  const cells = periodDays.flatMap((day) =>
+    (data?.scheduleBlocks ?? [])
+      .filter((slot) => slot.dayOfWeek === day.dayOfWeek)
+      .map((slot) => {
+        const key = `${day.date}-${slot.blockNumber}`;
+        const saved = storedByKey.get(key);
+        const edit = edits[key];
+        return {
+          key,
+          date: day.date,
+          dayOfWeek: day.dayOfWeek,
+          blockNumber: slot.blockNumber,
+          blockSpan: edit?.blockSpan ?? saved?.blockSpan ?? 1,
+          groupId: slot.group?.id,
+          groupName: slot.group?.name ?? '',
+          subjectId: slot.subject?.id,
+          subjectName: slot.subject?.name ?? 'Asignatura',
+          activityType: edit?.activityType ?? saved?.activityType ?? 'OTHER',
+          description: edit?.description ?? saved?.description ?? '',
+        };
+      }),
+  );
+
+  const notesMap = Object.fromEntries((data?.notes ?? []).map((item) => [item.groupId, item.note]));
+  const notes = { ...notesMap, ...noteEdits };
+  const activeGroupId = data?.groups.some((g) => g.id === noteGroupId) ? noteGroupId : data?.groups[0]?.id;
+  const isLocked = Boolean(data?.agenda.isLocked);
+  const canEditNote = Boolean(data && !isLocked && activeGroupId);
   const editingCell = cells.find((cell) => cell.key === editingKey);
+
+  const canSpanTwoFor = (cell) => {
+    if (!cell || cell.blockNumber >= BLOCK_COUNT || cell.blockNumber === RECESS_AFTER_BLOCK) return false;
+    const nextCell = cells.find((item) => item.date === cell.date && item.blockNumber === cell.blockNumber + 1);
+    return Boolean(nextCell && nextCell.groupId === cell.groupId && nextCell.subjectId === cell.subjectId);
+  };
+
+  const agendaStatus = !data?.agenda.id ? 'NEW' : data.agenda.isPublished ? 'PUBLISHED' : 'DRAFT';
+  const badge = isDirty ? UNSAVED_BADGE : STATUS_BADGES[agendaStatus];
+  const banner = !isLocked
+    ? {
+        title: `Tope de edición: lunes ${formatDate(data?.agenda.editDeadline)}`,
+        text: 'Bloques cerrados de lunes a viernes. Edita y publica cuando estés listo.',
+      }
+    : {
+        title: `Tope de edición vencido (${formatDate(data?.agenda.editDeadline)}) · Solo lectura`,
+        text: 'Esta agenda ya no admite modificaciones para evitar cambios imprevistos.',
+      };
+
   const gridCells = cells.map((cell) => ({
     key: cell.key,
-    dia: cell.dia,
-    bloque: cell.bloque,
-    tipo: cell.tipo,
-    subject: `${cell.group} · ${cell.subject}`,
-    detalle: cell.detalle || 'Sin asignación',
-    teacher: '',
+    date: cell.date,
+    blockNumber: cell.blockNumber,
+    blockSpan: cell.blockSpan,
+    activityType: cell.activityType,
+    subjectName: `${cell.groupName} · ${cell.subjectName}`,
+    description: cell.description,
+    teacherName: '',
   }));
 
-  const canSaveDraft = Boolean(data?.editable) && isDirty && data.status !== 'PUBLISHED';
-  const canPublish = Boolean(data?.editable) && cells.length > 0 && (isDirty || data.status === 'DRAFT');
-  const badge = isDirty ? UNSAVED_BADGE : STATUS_BADGES[data?.status ?? 'NEW'];
-  const banner = data?.editable
-    ? { title: `Edición abierta · hasta el ${formatDate(weekEnd)}`, text: 'Después de esa fecha la agenda queda en solo lectura.' }
-    : { title: 'Tope de edición vencido · Solo lectura', text: 'Esta agenda ya no admite modificaciones para evitar cambios imprevistos.' };
+  const hasContent = cells.some((cell) => cell.description.trim()) || Object.values(notes).some((text) => String(text ?? '').trim());
+  const canSaveDraft = Boolean(data) && !isLocked && !saving && isDirty && !data.agenda.isPublished;
+  const canPublish = Boolean(data) && !isLocked && !saving && hasContent && (isDirty || !data.agenda.isPublished);
+  const canUnpublish = Boolean(data?.agenda.isPublished) && !isLocked && !saving;
 
-  const goToWeek = (next) => {
+  const moveRange = (nextStart) => {
     if (isDirty) {
       showToast('Guarda o publica los cambios antes de cambiar de semana.');
       return;
     }
-    setWeekStart(next);
+    setStartDate(nextStart);
   };
 
-  const updateCell = (key, value) => {
-    setEdits((current) => ({ ...current, [key]: value }));
+  const updateCell = (targetCell, value) => {
+    setEdits((current) => {
+      const next = { ...current, [targetCell.key]: value };
+      if (value.blockSpan === 2) {
+        next[`${targetCell.date}-${targetCell.blockNumber + 1}`] = CLEARED_CELL;
+      }
+      return next;
+    });
     setEditingKey(null);
   };
 
-  const handleSave = (publicada) => {
-    const result = saveTeacherWeek(user, weekStart, cells, notes, publicada);
-    if (result.error) {
-      showToast(result.error);
-      return;
+  const persistWeek = async (isPublished) => {
+    if (saving || !data) return;
+    setSaving(true);
+    try {
+      const payload = {
+        period: FIXED_PERIOD,
+        startDate,
+        endDate,
+        isPublished,
+        updatedAt: data.agenda.updatedAt,
+        cells: cells
+          .filter((cell) => cell.description.trim())
+          .map((cell) => ({
+            date: cell.date,
+            blockNumber: cell.blockNumber,
+            blockSpan: cell.blockSpan,
+            groupId: cell.groupId,
+            subjectId: cell.subjectId,
+            activityType: cell.activityType,
+            description: cell.description.trim(),
+          })),
+        notes: (data.groups ?? []).map((group) => ({
+          groupId: group.id,
+          note: String(notes[group.id] ?? '').trim(),
+        })),
+      };
+      const result = await saveTeacherWeek(user, payload);
+      if (result?.error) {
+        showToast(result.error);
+        return;
+      }
+      setEdits({});
+      setNoteEdits({});
+      setConfirmUnpublish(false);
+      showToast(isPublished ? 'Semana publicada' : data.agenda.isPublished ? 'Publicación retirada' : 'Borrador guardado');
+      reload();
+    } catch {
+      showToast('No se pudo guardar la agenda. Intenta de nuevo.');
+    } finally {
+      setSaving(false);
     }
-    setEdits({});
-    setNoteEdits({});
-    showToast(publicada ? 'Semana publicada' : 'Borrador guardado');
   };
 
   let content;
@@ -91,7 +182,7 @@ export default function TeacherAgendaPage() {
         <button type="button" className="btn ghost sm" onClick={reload}>Reintentar</button>
       </div>
     );
-  } else if (!data.cells.length) {
+  } else if (!data.scheduleBlocks.length) {
     content = (
       <EmptyState title="Aún no tienes horario asignado">
         La administración debe asignarte tus grupos y bloques de clase para que puedas llenar tu agenda.
@@ -102,11 +193,14 @@ export default function TeacherAgendaPage() {
       <>
         {error && <p className="alert sched-alert" role="alert">{error}</p>}
         <ScheduleGrid
-          weekStart={weekStart}
+          startDate={startDate}
+          period={FIXED_PERIOD}
+          mode="teacher"
+          locked={isLocked}
           cells={gridCells}
           emptyLabel="Hora libre"
           recessAfter={RECESS_AFTER_BLOCK}
-          onSelect={data.editable ? (dia, bloque) => setEditingKey(`${dia}-${bloque}`) : undefined}
+          onSelect={!isLocked ? (date, blockNumber) => setEditingKey(`${date}-${blockNumber}`) : undefined}
         />
       </>
     );
@@ -118,39 +212,49 @@ export default function TeacherAgendaPage() {
       <div className="card">
         {data && (
           <div className="sched-banner">
-            <Icon name="calendar" />
+            <span className="sched-banner-ico"><Icon name="clock" /></span>
             <div>
               <b>{banner.title}</b>
               <p>{banner.text}</p>
             </div>
-            <span className={`badge ${badge.className}`}>{badge.label}</span>
+            <span className={`status-pill ${badge.className}`}>
+              <i />
+              {badge.label}
+            </span>
           </div>
         )}
         <div className="toolbar">
           <div className="sched-who">
             <b>Prof. {getFullName(user)}</b>
             <div className="sched-nav">
-              <button type="button" className="icon-btn" onClick={() => goToWeek(addDays(weekStart, -DAYS_PER_WEEK))} aria-label="Semana anterior">
+              <button type="button" className="icon-btn" onClick={() => moveRange(addDays(startDate, -DAYS_PER_WEEK))} aria-label="Semana anterior">
                 <Icon name="back" />
               </button>
-              <b aria-live="polite">{weekLabel}</b>
-              <button type="button" className="icon-btn" onClick={() => goToWeek(addDays(weekStart, DAYS_PER_WEEK))} aria-label="Semana siguiente">
+              <b aria-live="polite">{rangeLabel}</b>
+              <button type="button" className="icon-btn" onClick={() => moveRange(addDays(startDate, DAYS_PER_WEEK))} aria-label="Semana siguiente">
                 <Icon name="next" />
               </button>
             </div>
-            <button type="button" className="btn ghost sm" onClick={() => goToWeek(getWeekStart())} disabled={weekStart === getWeekStart()}>Hoy</button>
+            <button type="button" className="btn ghost sm" onClick={() => moveRange(getWeekStart())} disabled={startDate === getWeekStart()}>Hoy</button>
           </div>
           <div className="sched-actions">
-            <button type="button" className="btn ghost" onClick={() => handleSave(false)} disabled={!canSaveDraft}>Guardar borrador</button>
-            <button type="button" className="btn primary" onClick={() => handleSave(true)} disabled={!canPublish}>
-              {data?.status === 'PUBLISHED' ? 'Actualizar publicación' : 'Publicar semana'}
+            {canUnpublish && (
+              <button type="button" className="btn ghost" onClick={() => setConfirmUnpublish(true)} disabled={saving}>
+                Retirar semana
+              </button>
+            )}
+            <button type="button" className="btn ghost" onClick={() => persistWeek(false)} disabled={!canSaveDraft}>
+              {saving ? 'Guardando…' : 'Guardar borrador'}
+            </button>
+            <button type="button" className="btn primary" onClick={() => persistWeek(true)} disabled={!canPublish}>
+              {saving ? 'Guardando…' : data?.agenda.isPublished ? 'Actualizar publicación' : 'Publicar semana'}
             </button>
           </div>
         </div>
         {content}
       </div>
 
-      {data?.cells.length > 0 && (
+      {data?.groups.length > 0 && (
         <div className="card sched-notes-card">
           <div className="toolbar">
             <div>
@@ -159,8 +263,14 @@ export default function TeacherAgendaPage() {
             </div>
             <div className="tabs">
               {data.groups.map((group) => (
-                <button key={group.id} type="button" className={group.id === activeGroupId ? 'on' : ''} onClick={() => setNoteGroupId(group.id)}>
-                  {group.nombre}
+                <button
+                  key={group.id}
+                  type="button"
+                  className={group.id === activeGroupId ? 'on' : ''}
+                  aria-pressed={group.id === activeGroupId}
+                  onClick={() => setNoteGroupId(group.id)}
+                >
+                  {group.name}
                 </button>
               ))}
             </div>
@@ -172,7 +282,7 @@ export default function TeacherAgendaPage() {
               aria-label="Notas generales del grupo"
               disabled={!canEditNote}
               value={notes[activeGroupId] ?? ''}
-              placeholder={canEditNote ? 'Escribe una nota para el grupo…' : 'Asigna al menos un bloque de este grupo para añadir notas.'}
+              placeholder={canEditNote ? 'Escribe una nota para el grupo…' : 'La edición está cerrada para esta semana.'}
               onChange={(event) => setNoteEdits((current) => ({ ...current, [activeGroupId]: event.target.value }))}
             />
           </div>
@@ -182,11 +292,23 @@ export default function TeacherAgendaPage() {
       {editingCell && (
         <AssignmentModal
           cell={editingCell}
-          weekLabel={weekLabel}
-          onSave={(value) => updateCell(editingCell.key, value)}
-          onClear={() => updateCell(editingCell.key, CLEARED_CELL)}
+          rangeLabel={rangeLabel}
+          canSpanTwo={canSpanTwoFor(editingCell)}
+          onSave={(value) => updateCell(editingCell, value)}
+          onClear={() => updateCell(editingCell, CLEARED_CELL)}
           onClose={() => setEditingKey(null)}
         />
+      )}
+
+      {confirmUnpublish && (
+        <ConfirmModal
+          title="Retirar publicación"
+          confirmLabel="Retirar semana"
+          onConfirm={() => persistWeek(false)}
+          onClose={() => setConfirmUnpublish(false)}
+        >
+          <p>¿Retirar la agenda de la vista de los estudiantes? Tus actividades y notas se conservarán como borrador.</p>
+        </ConfirmModal>
       )}
     </>
   );

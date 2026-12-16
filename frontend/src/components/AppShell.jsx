@@ -3,13 +3,22 @@ import Icon from './Icon';
 import { getSchoolName } from '../services/userService';
 import { ROLE_LABELS, getFullName, getInitials } from '../utils/formatters';
 
-export default function AppShell({ user, roleLabel, sections, activeId, badges = {}, onSignOut, children }) {
+export default function AppShell({ user, roleLabel, sections, activeId, badges = {}, schoolName, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const activeSection = sections.find((section) => section.id === activeId);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeId]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -25,7 +34,7 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
         </div>
         <div className="school">
           <small>Institución</small>
-          <b>{getSchoolName()}</b>
+          <b>{schoolName ?? getSchoolName()}</b>
         </div>
         <nav aria-label="Secciones">
           {sections.map((section) => (
@@ -56,7 +65,13 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
       <div className="scrim" onClick={closeMenu} />
       <main className="main">
         <header className="top">
-          <button type="button" className="icon-btn menu" onClick={() => setMenuOpen((open) => !open)} aria-label="Abrir menú">
+          <button
+            type="button"
+            className="icon-btn menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label="Abrir menú"
+          >
             <Icon name="menu" />
           </button>
           <span className="crumbs">{activeSection?.label}</span>

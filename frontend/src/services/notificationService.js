@@ -1,10 +1,10 @@
-import { db, commit } from './mockDb';
+import { db, commit,nextId } from './mockDb';
 
 // Does not commit: the caller commits once after all its changes.
 export function createNotifications(userIds, tipo, titulo, mensaje) {
   const createdAt = new Date().toISOString();
   userIds.forEach((usuarioId) => {
-    const id = Math.max(0, ...db.notificaciones.map((row) => row.id)) + 1;
+    const id = nextId('notificaciones');
     db.notificaciones.push({ id, usuarioId, tipo, titulo, mensaje, leida: false, createdAt });
   });
 }
