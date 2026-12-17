@@ -260,6 +260,35 @@ Documento de referencia para conectar `frontend/src/services/*.js` con el backen
         "group": { "id": 3, "name": "7-A", "grade": "7", "section": "A" },
         "subject": { "id": 4, "name": "Matemática" }
       }
+    ],
+    "groupBusy": [
+      {
+        "dayOfWeek": 1,
+        "blockNumber": 2,
+        "groupId": 3,
+        "teacher": { "id": 15, "firstName": "Andrés", "lastName": "Villarreal" },
+        "subject": { "id": 1, "name": "Español" }
+      }
+    ]
+  }
+  ```
+* **Nota (`groupBusy`):** Se incluye cuando el rol autenticado es `ADMIN` (bloques donde otro docente ya ocupa alguno de los grupos asignados a `:teacherId`, para deshabilitar choques en vivo desde el modal). Para `TEACHER` se omite o devuelve `[]`.
+
+### `GET /api/schedules/group/:groupId`
+* **Roles:** `ADMIN`
+* **Uso:** Vista de solo lectura del horario base completo de un grupo (*"Por grupo"*).
+* **Respuesta `200`:**
+  ```json
+  {
+    "group": { "id": 3, "name": "7-A", "grade": "7", "section": "A" },
+    "blocks": [
+      {
+        "id": 101,
+        "dayOfWeek": 1,
+        "blockNumber": 1,
+        "teacher": { "id": 12, "firstName": "María", "lastName": "Pérez" },
+        "subject": { "id": 4, "name": "Matemática" }
+      }
     ]
   }
   ```
