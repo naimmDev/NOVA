@@ -30,6 +30,7 @@ export default function CrudPage({
   canDelete,
   onDelete,
   describeRow = (row) => row.titulo ?? row.nombre ?? `#${row.id}`,
+  renderActions,
 }) {
   const showToast = useToast();
   const { data, loading, error, reload } = useAsyncData(load);
@@ -50,7 +51,7 @@ export default function CrudPage({
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visible = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const hasActions = canEdit || Boolean(onDelete);
+  const hasActions = canEdit || Boolean(onDelete) || Boolean(renderActions);
 
   const run = async (action, successText) => {
     try {
@@ -120,6 +121,7 @@ export default function CrudPage({
                 {columns.map((column) => <td key={column.label}>{column.render(row, { run })}</td>)}
                 {hasActions && (
                   <td className="r">
+                    {renderActions?.(row)}
                     {canEdit && (
                       <button type="button" className="icon-btn" title="Editar" aria-label={`Editar ${describeRow(row)}`}
                         onClick={() => setEditing(row)}>

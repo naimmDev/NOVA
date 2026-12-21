@@ -2,26 +2,29 @@ import { db, commit, logAction } from './mockDb';
 import { NOT_ALLOWED, canManageSchedule } from './permissions';
 import { BLOCK_COUNT, WEEKDAYS, getFullName } from '../utils/formatters';
 
+// Response shapes follow CONTRATOS_API_FRONTEND.md, section 6 (nested group / subject / teacher).
 const TEACHER_ROLE = 'DOCENTE';
 const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true });
 const slotKey = (dayOfWeek, blockNumber) => `${dayOfWeek}-${blockNumber}`;
 const getDayLabel = (dayOfWeek) => WEEKDAYS.find((day) => day.id === dayOfWeek)?.label ?? '';
 
+const toPerson = (user) => (user ? { id: user.id, firstName: user.nombre, lastName: user.apellido } : null);
+const toGroup = (groupId) => {
+  const group = db.grupos.find((item) => item.id === groupId);
+  return group ? { id: group.id, name: group.nombre } : null;
+};
+const toSubject = (subjectId) => {
+  const subject = db.asignaturas.find((item) => item.id === subjectId);
+  return subject ? { id: subject.id, name: subject.nombre } : null;
+};
+const findUser = (userId) => db.usuarios.find((user) => user.id === userId);
+// Mock only: the real API returns the id of each block.
+const getBlockId = (block) => block.teacherId * 1000 + block.dayOfWeek * 10 + block.blockNumber;
+
 const findTeacher = (teacherId) =>
   db.usuarios.find((user) => user.id === teacherId && user.rol === TEACHER_ROLE) ?? null;
 
-const withNames = (block) => ({
-  dayOfWeek: block.dayOfWeek,
-  blockNumber: block.blockNumber,
-  teacherId: block.teacherId,
-  teacherName: getFullName(db.usuarios.find((user) => user.id === block.teacherId)),
-  groupId: block.groupId,
-  groupName: db.grupos.find((group) => group.id === block.groupId)?.nombre ?? '',
-  subjectId: block.subjectId,
-  subjectName: db.asignaturas.find((subject) => subject.id === block.subjectId)?.nombre ?? '',
-});
-
-// Active teachers with a summary of their base schedule (list on the left of the page).
+// Active teachers with a summary of their base schedule (selector of the page).
 export async function listScheduleTeachers() {
   return db.usuarios
     .filter((user) => user.rol === TEACHER_ROLE && user.activo)
@@ -44,15 +47,15 @@ export async function listScheduleGroups() {
     .sort(byName);
 }
 
-// Base schedule of one teacher, plus what the admin may choose when editing:
-// only the groups/subjects assigned to that teacher, and the slots already taken by other teachers.
+// GET /api/schedules/teacher/:teacherId
+// `groups` / `subjects` are the ones assigned to the teacher (in the real API they come from GET /api/users?role=TEACHER).
 export async function getTeacherSchedule(teacherId) {
   const teacher = findTeacher(teacherId);
   if (!teacher) return null;
 
-  const blocks = db.scheduleBlocks.filter((block) => block.teacherId === teacherId).map(withNames);
-  const usedGroupIds = blocks.map((block) => block.groupId);
-  const usedSubjectIds = blocks.map((block) => block.subjectId);
+  const ownBlocks = db.scheduleBlocks.filter((block) => block.teacherId === teacherId);
+  const usedGroupIds = ownBlocks.map((block) => block.groupId);
+  const usedSubjectIds = ownBlocks.map((block) => block.subjectId);
   const assignedGroupIds = db.docentesGrupos.filter((row) => row.docenteId === teacherId).map((row) => row.grupoId);
   const assignedSubjectIds = db.docentesAsignaturas.filter((row) => row.docenteId === teacherId).map((row) => row.asignaturaId);
 
@@ -65,21 +68,45 @@ export async function getTeacherSchedule(teacherId) {
     .map((subject) => ({ id: subject.id, name: subject.nombre }))
     .sort(byName);
 
-  // Slots where a group already has class with ANOTHER teacher (a group cannot be in two places at once).
-  const groupBusy = db.scheduleBlocks
-    .filter((block) => block.teacherId !== teacherId && assignedGroupIds.includes(block.groupId))
-    .map(withNames);
-
-  return { teacher: { id: teacher.id, name: getFullName(teacher) }, blocks, groups, subjects, groupBusy };
+  return {
+    teacher: toPerson(teacher),
+    blocks: ownBlocks.map((block) => ({
+      id: getBlockId(block),
+      dayOfWeek: block.dayOfWeek,
+      blockNumber: block.blockNumber,
+      group: toGroup(block.groupId),
+      subject: toSubject(block.subjectId),
+    })),
+    // Slots where one of the teacher's groups already has class with ANOTHER teacher.
+    groupBusy: db.scheduleBlocks
+      .filter((block) => block.teacherId !== teacherId && assignedGroupIds.includes(block.groupId))
+      .map((block) => ({
+        dayOfWeek: block.dayOfWeek,
+        blockNumber: block.blockNumber,
+        groupId: block.groupId,
+        teacher: toPerson(findUser(block.teacherId)),
+        subject: toSubject(block.subjectId),
+      })),
+    groups,
+    subjects,
+  };
 }
 
-// Read-only view of a whole group: who teaches what, in each block.
+// GET /api/schedules/group/:groupId — read-only view of a whole group ("Por grupo").
 export async function getGroupSchedule(groupId) {
-  const group = db.grupos.find((item) => item.id === groupId);
+  const group = toGroup(groupId);
   if (!group) return null;
   return {
-    group: { id: group.id, name: group.nombre },
-    blocks: db.scheduleBlocks.filter((block) => block.groupId === groupId).map(withNames),
+    group,
+    blocks: db.scheduleBlocks
+      .filter((block) => block.groupId === groupId)
+      .map((block) => ({
+        id: getBlockId(block),
+        dayOfWeek: block.dayOfWeek,
+        blockNumber: block.blockNumber,
+        teacher: toPerson(findUser(block.teacherId)),
+        subject: toSubject(block.subjectId),
+      })),
   };
 }
 
@@ -102,15 +129,14 @@ function validateBlocks(teacherId, blocks) {
       (row) => row.teacherId !== teacherId && row.groupId === groupId && row.dayOfWeek === dayOfWeek && row.blockNumber === blockNumber,
     );
     if (clash) {
-      const groupName = db.grupos.find((group) => group.id === groupId)?.nombre;
-      const otherTeacher = getFullName(db.usuarios.find((user) => user.id === clash.teacherId));
-      return `El grupo ${groupName} ya tiene clase con ${otherTeacher} el ${getDayLabel(dayOfWeek)}, bloque ${blockNumber}.`;
+      return `El grupo ${toGroup(groupId)?.name} ya tiene clase con ${getFullName(findUser(clash.teacherId))} el ${getDayLabel(dayOfWeek)}, bloque ${blockNumber}.`;
     }
   }
   return '';
 }
 
-// Replaces the whole base schedule of a teacher (PUT /api/schedules/teacher/:teacherId).
+// PUT /api/schedules/teacher/:teacherId — replaces the whole base schedule of a teacher.
+// `blocks`: [{ dayOfWeek, blockNumber, groupId, subjectId }]
 export async function saveTeacherSchedule(actor, teacherId, blocks) {
   if (!canManageSchedule(actor)) return { error: NOT_ALLOWED };
   const teacher = findTeacher(teacherId);

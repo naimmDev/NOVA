@@ -1,9 +1,10 @@
 import Chips from '../../components/Chips';
 import CrudPage from '../../components/CrudPage';
+import Icon from '../../components/Icon';
 import PersonCell from '../../components/PersonCell';
 import { ActiveStatusBadge } from '../../components/StatusBadge';
 import { useAsyncData } from '../../hooks/useAsyncData';
-import { canToggleUser } from '../../services/permissions';
+import { canManageSchedule, canToggleUser } from '../../services/permissions';
 import {
   MIN_PASSWORD_LENGTH,
   getAssignmentCatalog,
@@ -12,6 +13,7 @@ import {
   setUserActive,
 } from '../../services/userAdminService';
 import { formatLocalDate, getFullName } from '../../utils/formatters';
+import { openTeacherSchedule } from '../../utils/scheduleNavigation';
 import { useAuth } from '../auth/AuthContext';
 
 const ROLE_CONFIG = {
@@ -138,6 +140,12 @@ function UsersPage({ role }) {
       getInitialValues={toFormValues}
       onSave={(values, row) => saveUser(actor, role, values, row?.id ?? null)}
       describeRow={getFullName}
+      renderActions={role === 'DOCENTE' && canManageSchedule(actor) ? (row) => row.activo && (
+        <button type="button" className="btn ghost sm" aria-label={`Ver o editar el horario de ${getFullName(row)}`}
+          onClick={() => openTeacherSchedule(row.id)}>
+          <Icon name="calendar" /> Ver/Editar horario
+        </button>
+      ) : undefined}
     />
   );
 }

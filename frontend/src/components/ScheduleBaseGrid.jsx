@@ -2,14 +2,11 @@ import Icon from './Icon';
 import { BLOCK_COUNT, RECESS_AFTER_BLOCK, WEEKDAYS } from '../utils/formatters';
 
 const BLOCKS = Array.from({ length: BLOCK_COUNT }, (_, index) => index + 1);
-// Reuses the 4 color palettes of the agenda grid; each subject keeps the same color.
-const TONES = ['MATERIALS', 'EXERCISE', 'PRACTICE', 'OTHER'];
-const getTone = (subjectId) => TONES[Math.abs(Number(subjectId) || 0) % TONES.length];
 const getRow = (block) => block + 1 + (block > RECESS_AFTER_BLOCK ? 1 : 0);
 
 /*
   Base schedule grid (Mon-Fri x 8 blocks), no dates: it repeats every week.
-  - cells: [{ dayOfWeek, blockNumber, title, subtitle, subjectId }]
+  - cells: [{ dayOfWeek, blockNumber, badge, body }]  (badge = purple pill, body = bold text)
   - onSelect(dayOfWeek, blockNumber): when present, every slot is clickable (admin editing).
 */
 export default function ScheduleBaseGrid({ cells = [], onSelect, emptyLabel = 'Hora libre', addLabel = '+ Asignar clase' }) {
@@ -52,20 +49,20 @@ export default function ScheduleBaseGrid({ cells = [], onSelect, emptyLabel = 'H
               ? {
                   type: 'button',
                   onClick: () => onSelect(day.id, block),
-                  'aria-label': `${day.label}, bloque ${block}: ${cell ? `${cell.title}, ${cell.subtitle}` : 'sin clase'}`,
+                  'aria-label': `${day.label}, bloque ${block}: ${cell ? `${cell.badge}, ${cell.body}` : 'sin clase'}`,
                 }
               : {};
 
             return (
               <div key={`${day.id}-${block}`} className="sched-slot" style={position}>
                 {cell ? (
-                  <Item className={`sched-item t-${getTone(cell.subjectId)}`} {...pickProps}>
+                  <Item className="sched-item assigned" {...pickProps}>
                     <small className="sched-n">Bloque {block}</small>
                     <div className="sched-item-top">
-                      <b>{cell.title}</b>
-                      <span className="sched-dot" />
+                      <span className="sched-badge">{cell.badge}</span>
+                      {onSelect && <Icon name="edit" />}
                     </div>
-                    <span className="sched-item-body">{cell.subtitle}</span>
+                    <span className="sched-subject">{cell.body}</span>
                   </Item>
                 ) : (
                   <Item className={`sched-item empty${onSelect ? ' add' : ''}`} {...pickProps}>
