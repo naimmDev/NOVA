@@ -22,7 +22,7 @@ const ROLE_CONFIG = {
     singular: 'docente',
     personLabel: 'Docente',
     createdText: 'Docente creado',
-    description: 'Registra a los estudiantes y colócalos en su grupo.',
+    description: 'Registra a los docentes y asígnales sus grupos y asignaturas.',
     groupLabel: 'Grupos que atiende',
     subjectLabel: 'Asignaturas que imparte',
     extraColumns: [
