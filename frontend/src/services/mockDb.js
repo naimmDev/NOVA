@@ -1,6 +1,6 @@
 import { addDays, getWeekStart, toDateString } from '../utils/formatters';
 
-const STORAGE_KEY = 'nova_mock_db_v6';
+const STORAGE_KEY = 'nova_mock_db_v7';
 const MAX_LOG_ENTRIES = 200;
 const MINUTES_PER_DAY = 1440;
 
@@ -57,17 +57,19 @@ function buildSeed() {
       user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'ESTUDIANTE', true, '8-998-1402'),
       user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'ESTUDIANTE', false, '8-1002-719'),
     ],
-    grupos: [
-      { id: 1, nombre: '10°A', activo: true },
-      { id: 2, nombre: '10°B', activo: true },
-      { id: 3, nombre: '11°A', activo: true },
+   
+
+    groups: [
+      { id: 1, grade: '10', section: 'A', name: '10°A', isActive: true },
+      { id: 2, grade: '10', section: 'B', name: '10°B', isActive: true },
+      { id: 3, grade: '11', section: 'A', name: '11°A', isActive: true },
     ],
-    asignaturas: [
-      { id: 1, nombre: 'Matemáticas', descripcion: 'Álgebra, geometría y trigonometría', activo: true },
-      { id: 2, nombre: 'Español', descripcion: 'Lengua y literatura', activo: true },
-      { id: 3, nombre: 'Ciencias naturales', descripcion: 'Biología, química y física', activo: true },
-      { id: 4, nombre: 'Inglés', descripcion: 'Comunicación en segundo idioma', activo: true },
-      { id: 5, nombre: 'Historia', descripcion: 'Historia de Panamá y universal', activo: false },
+    subjects: [
+      { id: 1, name: 'Matemáticas', isActive: true },
+      { id: 2, name: 'Español', isActive: true },
+      { id: 3, name: 'Ciencias naturales', isActive: true },
+      { id: 4, name: 'Inglés', isActive: true },
+      { id: 5, name: 'Historia', isActive: false },
     ],
     docentesGrupos: [
       { docenteId: 4, grupoId: 1 }, { docenteId: 4, grupoId: 2 },

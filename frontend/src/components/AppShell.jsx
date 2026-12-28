@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import { getSchoolName } from '../services/userService';
 import { ROLE_LABELS, getFullName, getInitials } from '../utils/formatters';
+import { useTheme } from '../hooks/useTheme';
 
 export default function AppShell({ user, roleLabel, sections, activeId, badges = {}, schoolName, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const activeSection = sections.find((section) => section.id === activeId);
-
+  const { theme, toggleTheme } = useTheme();
+  
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeId]);
@@ -76,6 +78,16 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
           </button>
           <span className="crumbs">{activeSection?.label}</span>
           <span className="date">
+  );
+ <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+          </button>
+          
             {new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' })}
           </span>
         </header>

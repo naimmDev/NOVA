@@ -22,13 +22,13 @@ export async function getAdminOverview() {
   return {
     teachers: countByRole('DOCENTE'),
     students: countByRole('ESTUDIANTE'),
-    activeGroups: db.grupos.filter((group) => group.activo).length,
+    activeGroups: db.grupos.filter((group) => group.isActive).length,
     publishedCount: announcements.filter((item) => item.status === 'ACTIVE').length,
     draftCount: announcements.filter((item) => item.status === 'DRAFT').length,
     studentsByGroup: db.grupos
-      .filter((group) => group.activo)
+      .filter((group) => group.isActive)
       .map((group) => ({
-        label: group.nombre,
+        label: group.name,
         value: db.estudiantesGrupos.filter(
           (row) => row.grupoId === group.id && activeStudentIds.has(row.estudianteId),
         ).length,

@@ -1,8 +1,8 @@
 import RolePortal from './RolePortal';
 import AdminDashboard from './AdminDashboard';
 import AnnouncementsAdminPage from '../anuncios/AnnouncementsAdminPage';
-import SubjectsPage from '../asignaturas/SubjectsPage';
-import GroupsPage from '../grupos/GroupsPage';
+import SubjectsPage from '../subjects/SubjectsPage';
+import GroupsPage from '../groups/GroupsPage';
 import ScheduleAdminPage from '../horarios/ScheduleAdminPage';
 import { StudentsPage, TeachersPage } from '../usuarios/UsersPage';
 

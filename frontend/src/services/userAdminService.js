@@ -14,7 +14,7 @@ const ROLE_NOUNS = {
 };
 
 const unique = (ids) => [...new Set(ids ?? [])];
-const namesOf = (items, ids) => items.filter((item) => ids.includes(item.id)).map((item) => item.nombre);
+const namesOf = (items, ids) => items.filter((item) => ids.includes(item.id)).map((item) => item.name);
 
 // Groups and subjects live in join tables (like the Prisma schema), not inside the user.
 function getAssignments(user) {
@@ -67,7 +67,7 @@ function nextUserCode(prefix) {
 const hasInvalidLinks = (items, ids, keptIds) =>
   ids.some((id) => {
     const item = items.find((candidate) => candidate.id === id);
-    return !item || (!item.activo && !keptIds.includes(id));
+ return !item || (!item.isActive && !keptIds.includes(id));
   });
 
 function validateUser(values, existing, groupIds, subjectIds) {

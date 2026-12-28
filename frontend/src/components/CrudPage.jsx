@@ -29,8 +29,7 @@ export default function CrudPage({
   onSave,
   canDelete,
   onDelete,
-  describeRow = (row) => row.titulo ?? row.nombre ?? `#${row.id}`,
-  renderActions,
+ describeRow = (row) => row.titulo ?? row.name ?? row.nombre ?? `#${row.id}`,
 }) {
   const showToast = useToast();
   const { data, loading, error, reload } = useAsyncData(load);

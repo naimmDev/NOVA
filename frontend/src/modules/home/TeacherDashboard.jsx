@@ -21,7 +21,7 @@ export default function TeacherDashboard() {
     [user.id, version],
   );
 
-  const groups = getGroupsForUser(user).map((group) => group.nombre);
+  const groups = getGroupsForUser(user).map((group) => group.name);
   const agendas = overview?.rows ?? [];
   const published = agendas.filter((agenda) => agenda.isPublished).length;
   const announcements = getActiveAnnouncements();

@@ -67,8 +67,8 @@ const toFormValues = (row) => ({
 // Active items, plus the ones already selected (so an inactive group is not silently dropped on edit).
 const buildOptions = (items = [], selectedIds = []) =>
   items
-    .filter((item) => item.activo || selectedIds.includes(item.id))
-    .map((item) => ({ value: item.id, label: item.activo ? item.nombre : `${item.nombre} (inactivo)` }));
+    .filter((item) => item.isActive || selectedIds.includes(item.id))
+.map((item) => ({ value: item.id, label: item.isActive ? item.name : `${item.name} (inactivo)` }));
 
 function UsersPage({ role }) {
   const config = ROLE_CONFIG[role];

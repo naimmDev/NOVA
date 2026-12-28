@@ -42,7 +42,7 @@ export default function AssignmentModal({ cell, rangeLabel, canSpanTwo, onSave, 
           <textarea
             id="assignment-detail"
             rows="4"
-            maxLength={200}
+            maxLength={500}
             autoFocus
             value={description}
             placeholder="Ej. Ejercicio de divisiones exactas (págs. 42-43)"
@@ -62,26 +62,24 @@ export default function AssignmentModal({ cell, rangeLabel, canSpanTwo, onSave, 
           </FormField>
         )}
         <FormField label="Categoría de color">
-          <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-            <legend className="muted" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
-              Categoría de color
-            </legend>
-            <div className="cat-grid" role="radiogroup" aria-label="Categoría de color">
-              {Object.entries(ACTIVITY_TYPES).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={activityType === value}
-                  className={`cat t-${value}${activityType === value ? ' on' : ''}`}
-                  onClick={() => setActivityType(value)}
-                >
-                  <span className="sched-dot" />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+               <fieldset className="cat-fieldset">
+          <legend>Categoría de color</legend>
+          <div className="cat-grid" role="radiogroup" aria-label="Categoría de color">
+            {Object.entries(ACTIVITY_TYPES).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={activityType === value}
+                className={`cat t-${value}${activityType === value ? ' on' : ''}`}
+                onClick={() => setActivityType(value)}
+              >
+                <span className="sched-dot" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         </FormField>
       </form>
     </Modal>

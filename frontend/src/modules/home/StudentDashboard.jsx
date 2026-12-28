@@ -21,7 +21,7 @@ export default function StudentDashboard() {
     [user.id, version],
   );
 
-  const groups = getGroupsForUser(user).map((group) => group.nombre);
+  const groups = getGroupsForUser(user).map((group) => group.name);
   const currentSubjects = summary?.subjects ?? [];
   const announcements = getActiveAnnouncements();
 

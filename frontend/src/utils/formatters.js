@@ -97,3 +97,14 @@ export function getWeekStart(value = getTodayString()) {
   const date = new Date(`${toDateOnly(value)}T12:00:00`);
   return addDays(value, -((date.getDay() + 6) % 7));
 }
+
+export function getPeriodDays(startDate, period = 'WEEKLY') {
+  const weeks = period === 'BIWEEKLY' ? 2 : 1;
+  return Array.from({ length: weeks }, (_, week) => week).flatMap((week) =>
+    WEEKDAYS.map((day) => ({
+      ...day,
+      dayOfWeek: day.id,
+      date: addDays(startDate, week * 7 + (day.id - 1)),
+    })),
+  );
+}

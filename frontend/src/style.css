@@ -398,6 +398,8 @@ button.sched-item:hover{transform:translateY(-2px);box-shadow:0 6px 16px -4px rg
 .cat.on{outline:2px solid var(--p700);outline-offset:1px}
 .sched-clear{margin-right:auto;border:0;background:none;color:var(--danger);font-weight:600}
 .modal footer:has(.sched-clear){flex-wrap:wrap}
+.cat-fieldset{border:0;margin:0 0 16px;padding:0}
+.cat-fieldset legend{margin-bottom:6px;padding:0;font-size:13.5px;font-weight:600}
 
 @container (max-width:599px){
   .sched-grid{grid-template-columns:minmax(0,1fr)}

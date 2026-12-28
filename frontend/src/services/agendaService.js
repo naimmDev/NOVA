@@ -22,21 +22,6 @@ const getEndDateForPeriod = (startDate, period = 'WEEKLY') =>
 
 const isEditLocked = (editDeadline, today = getTodayString()) => today > editDeadline;
 
-export function getPeriodDays(startDate, period = 'WEEKLY') {
-  const weeks = period === 'BIWEEKLY' ? 2 : 1;
-  const days = [];
-  for (let week = 0; week < weeks; week += 1) {
-    WEEKDAYS.forEach((day) => {
-      days.push({
-        ...day,
-        dayOfWeek: day.id,
-        date: addDays(startDate, week * 7 + (day.id - 1)),
-      });
-    });
-  }
-  return days;
-}
-
 const getTeacherSlots = (teacherId) =>
   db.scheduleBlocks
     .filter((slot) => slot.teacherId === teacherId)
@@ -159,7 +144,7 @@ export async function getTeacherWeek(teacherId, startDate = getWeekStart(), peri
   const groupIds = [...new Set(scheduleBlocks.map((slot) => slot.groupId))];
   const groups = db.grupos
     .filter((group) => groupIds.includes(group.id))
-    .map((group) => ({ id: group.id, name: group.nombre }));
+    .map((group) => ({ id: group.id, name: group.name }));
 
   return {
     agenda: {
@@ -175,8 +160,8 @@ export async function getTeacherWeek(teacherId, startDate = getWeekStart(), peri
     scheduleBlocks: scheduleBlocks.map((slot) => ({
       dayOfWeek: slot.dayOfWeek,
       blockNumber: slot.blockNumber,
-      group: slot.group ? { id: slot.group.id, name: slot.group.nombre } : null,
-      subject: slot.subject ? { id: slot.subject.id, name: slot.subject.nombre } : null,
+      group: slot.group ? { id: slot.group.id, name: slot.group.name } : null,
+      subject: slot.subject ? { id: slot.subject.id, name: slot.subject.name } : null,
     })),
     cells,
     notes: notes.map((row) => ({ groupId: row.groupId, note: row.note })),
@@ -220,8 +205,9 @@ export async function saveTeacherWeek(teacher, payload) {
   if (!existing) db.agendas.push(agenda);
 
   db.agendaCells = db.agendaCells.filter((cell) => cell.agendaId !== agenda.id);
-  const cleanCells = (payload.cells ?? []).map((cell) => ({
-    id: nextId('agendaCells'),
+  const firstCellId = nextId('agendaCells');
+  const cleanCells = (payload.cells ?? []).map((cell, index) => ({
+    id: firstCellId + index,
     agendaId: agenda.id,
     date: toDateOnly(cell.date),
     blockNumber: Number(cell.blockNumber),
@@ -258,7 +244,7 @@ export async function getStudentWeek(student, startDate = getWeekStart()) {
   const cleanStart = getWeekStart(toDateOnly(startDate));
   const cleanEnd = addDays(cleanStart, WEEKDAYS.length - 1);
   const groupIds = getGroupIdsForUser(student);
-  const groupNames = getGroupsForUser(student).map((group) => group.nombre);
+  const groupNames = getGroupsForUser(student).map((group) => group.name);
 
   const publishedAgendas = db.agendas.filter((agenda) => agenda.isPublished);
   const inRangeAgendas = publishedAgendas.filter(

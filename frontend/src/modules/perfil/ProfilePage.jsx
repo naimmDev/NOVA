@@ -14,8 +14,8 @@ export default function ProfilePage() {
   const [apellido, setApellido] = useState(user.apellido);
   const [error, setError] = useState('');
 
-  const groups = getGroupsForUser(user).map((group) => group.nombre);
-  const subjects = user.rol === 'DOCENTE' ? getSubjectsForTeacher(user.id).map((subject) => subject.nombre) : null;
+  const groups = getGroupsForUser(user).map((group) => group.name);
+  const subjects = user.rol === 'DOCENTE' ? getSubjectsForTeacher(user.id).map((subject) => subject.name) : null;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -43,18 +43,20 @@ export default function ProfilePage() {
             {subjects && <div><dt>Asignaturas que imparte</dt><dd><Chips items={subjects} /></dd></div>}
           </dl>
         </div>
-        <form className="card pad" onSubmit={handleSubmit} noValidate>
-          <h3>Datos que puedes editar</h3>
-          {error && <div className="alert" role="alert">{error}</div>}
-          <FormField label="Nombre" htmlFor="profile-name" required>
-            <input id="profile-name" type="text" value={nombre} onChange={(event) => setNombre(event.target.value)} />
-          </FormField>
-          <FormField label="Apellido" htmlFor="profile-lastname" required>
-            <input id="profile-lastname" type="text" value={apellido} onChange={(event) => setApellido(event.target.value)} />
-          </FormField>
-          <p className="muted">El código y el correo los gestiona la administración.</p>
-          <button type="submit" className="btn primary">Guardar cambios</button>
-        </form>
+          {user.rol !== 'ESTUDIANTE' && (
+          <form className="card pad" onSubmit={handleSubmit} noValidate>
+            <h3>Datos que puedes editar</h3>
+            {error && <div className="alert" role="alert">{error}</div>}
+            <FormField label="Nombre" htmlFor="profile-name" required>
+              <input id="profile-name" type="text" value={nombre} onChange={(event) => setNombre(event.target.value)} />
+            </FormField>
+            <FormField label="Apellido" htmlFor="profile-lastname" required>
+              <input id="profile-lastname" type="text" value={apellido} onChange={(event) => setApellido(event.target.value)} />
+            </FormField>
+            <p className="muted">El código y el correo los gestiona la administración.</p>
+            <button type="submit" className="btn primary">Guardar cambios</button>
+          </form>
+        )}
       </div>
     </>
   );
