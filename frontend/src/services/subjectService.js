@@ -6,19 +6,19 @@ const MAX_SUBJECT_NAME_LENGTH = 60;
 const byName = (a, b) => a.name.localeCompare(b.name, 'es');
 
 const isSubjectInUse = (subjectId) =>
-  db.docentesAsignaturas.some((row) => row.asignaturaId === subjectId) ||
+  db.teacherSubjects.some((row) => row.subjectId === subjectId) ||
   db.scheduleBlocks.some((row) => row.subjectId === subjectId) ||
   db.agendaCells.some((row) => row.subjectId === subjectId);
 
 export async function listSubjects() {
   return db.subjects
     .map((subject) => {
-      const teacherIds = db.docentesAsignaturas
-        .filter((row) => row.asignaturaId === subject.id)
-        .map((row) => row.docenteId);
+      const teacherIds = db.teacherSubjects
+        .filter((row) => row.subjectId === subject.id)
+        .map((row) => row.teacherId);
       return {
         ...subject,
-        teacherNames: db.usuarios.filter((user) => teacherIds.includes(user.id)).map(getFullName),
+        teacherNames: db.users.filter((user) => teacherIds.includes(user.id)).map(getFullName),
         isInUse: isSubjectInUse(subject.id),
       };
     })

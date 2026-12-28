@@ -55,6 +55,13 @@ export default function EntityFormModal({ title, fields, initialValues, isNew, s
           onChange={(event) => setValue(field.key, event.target.value)} />
       );
     }
+    if (field.type === 'select') {
+      return (
+        <select id={id} value={value} onChange={(event) => setValue(field.key, event.target.value)}>
+          {Object.entries(field.options).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      );
+    }
     if (field.type === 'checkbox') {
       return (
         <label className="switch">

@@ -23,12 +23,12 @@ export default function StudentDashboard() {
 
   const groups = getGroupsForUser(user).map((group) => group.name);
   const currentSubjects = summary?.subjects ?? [];
-  const announcements = getActiveAnnouncements();
+  const announcements = getActiveAnnouncements(user);
 
   return (
     <>
       <PageHeader
-        title={`Hola, ${user.nombre}`}
+        title={`Hola, ${user.firstName}`}
         description={groups.length ? `Grupo ${groups.join(', ')}` : 'Aún no tienes un grupo asignado.'}
       />
       <div className="stats">
@@ -67,8 +67,8 @@ export default function StudentDashboard() {
                 <li key={announcement.id}>
                   <span className="dot" />
                   <div>
-                    <p>{announcement.titulo}</p>
-                    <small>Publicado el {formatLocalDate(announcement.fechaPublicacion)}</small>
+                    <p>{announcement.title}</p>
+                    <small>Publicado el {formatLocalDate(announcement.publishedAt)}</small>
                   </div>
                 </li>
               ))}

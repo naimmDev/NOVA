@@ -24,11 +24,11 @@ export default function TeacherDashboard() {
   const groups = getGroupsForUser(user).map((group) => group.name);
   const agendas = overview?.rows ?? [];
   const published = agendas.filter((agenda) => agenda.isPublished).length;
-  const announcements = getActiveAnnouncements();
+  const announcements = getActiveAnnouncements(user);
 
   return (
     <>
-      <PageHeader title={`Hola, ${user.nombre}`} description="El estado de tus agendas y las novedades de la escuela." />
+      <PageHeader title={`Hola, ${user.firstName}`} description="El estado de tus agendas y las novedades de la escuela." />
       <div className="stats">
         <StatCard icon="calendar" label="Agendas publicadas" value={published} hint="visibles para estudiantes" />
         <StatCard icon="edit" label="Borradores" value={agendas.length - published} hint="sin publicar" />
@@ -67,8 +67,8 @@ export default function TeacherDashboard() {
                 <li key={announcement.id}>
                   <span className="dot" />
                   <div>
-                    <p>{announcement.titulo}</p>
-                    <small>Publicado el {formatLocalDate(announcement.fechaPublicacion)}</small>
+                    <p>{announcement.title}</p>
+                    <small>Publicado el {formatLocalDate(announcement.publishedAt)}</small>
                   </div>
                 </li>
               ))}

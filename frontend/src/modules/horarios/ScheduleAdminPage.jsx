@@ -16,6 +16,7 @@ import {
 } from '../../services/scheduleService';
 import { clearPendingTeacherId, peekPendingTeacherId } from '../../utils/scheduleNavigation';
 import { useAuth } from '../auth/AuthContext';
+import SearchPicker from '../../components/SearchPicker';
 
 const VIEWS = [
   { id: 'teacher', label: 'Por docente' },
@@ -166,20 +167,18 @@ export default function ScheduleAdminPage() {
 
   const renderSelect = () => (
     <div className="sched-pick">
-      <label htmlFor="schedule-owner" className="muted">{isTeacherView ? 'Docente' : 'Grupo'}:</label>
-      <select
-        id="schedule-owner"
-        value={isTeacherView ? activeTeacherId ?? '' : activeGroupId ?? ''}
-        onChange={(event) => {
-          const next = Number(event.target.value);
-          if (isTeacherView) guard(() => setTeacherId(next));
-          else setGroupId(next);
-        }}
-      >
-        {owners.data.map((item) => (
-          <option key={item.id} value={item.id}>{item.name} ({item.blocksCount} {item.blocksCount === 1 ? 'bloque' : 'bloques'})</option>
-        ))}
-      </select>
+     <span className="muted">{isTeacherView ? 'Docente' : 'Grupo'}:</span>
+<SearchPicker
+  key={view}
+  value={isTeacherView ? activeTeacherId : activeGroupId}
+  placeholder={isTeacherView ? 'Nombre o cédula' : 'Grado o grupo, ej. 10'}
+  options={owners.data.map((item) => ({
+    id: item.id,
+    label: `${item.name} (${item.blocksCount} ${item.blocksCount === 1 ? 'bloque' : 'bloques'})`,
+    searchText: `${item.name} ${item.nationalId ?? ''}`,
+  }))}
+  onChange={(next) => (isTeacherView ? guard(() => setTeacherId(next)) : setGroupId(next))}
+/>
       {isTeacherView && (
         <span className="sched-hint">Haz clic en cualquier celda para asignar Grupo + Materia o dejarla libre.</span>
       )}

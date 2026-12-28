@@ -1,7 +1,7 @@
 import { db, commit, logAction } from './mockDb';
 
 const SESSION_KEY = 'nova_mock_session';
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+import { EMAIL_PATTERN } from '../utils/validation';
 // Only administrative sign-ins are audited (RF-17); logging 600+ students would bury the useful entries.
 const AUDITED_ROLES = ['ADMIN', 'SUPERADMIN'];
 
@@ -15,7 +15,7 @@ export function getSessionUserId() {
 
 function startSession(user) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify({ userId: user.id }));
-  if (AUDITED_ROLES.includes(user.rol)) {
+  if (AUDITED_ROLES.includes(user.role)) {
     logAction(user.id, 'LOGIN', 'usuarios', 'Inicio de sesión', user.id);
   }
   commit();
@@ -27,9 +27,9 @@ function findLoginUser(email) {
   if (!EMAIL_PATTERN.test(normalized)) {
     return { error: 'Escribe un correo válido, por ejemplo nombre@nova.edu.' };
   }
-  const user = db.usuarios.find((candidate) => candidate.email.toLowerCase() === normalized);
+  const user = db.users.find((candidate) => candidate.email.toLowerCase() === normalized);
   if (!user) return { error: 'El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.' };
-  if (!user.activo) return { error: 'Esta cuenta está inactiva. Pide a un administrador que la active.' };
+  if (!user.isActive) return { error: 'Esta cuenta está inactiva. Pide a un administrador que la active.' };
   return { user };
 }
 

@@ -23,7 +23,7 @@ export function AuthProvider({ children }) {
     setUserId(null);
   }, []);
 
-  const activeUser = user?.activo ? user : null;
+  const activeUser = user?.isActive ? user : null;
   const value = useMemo(
     () => ({ user: activeUser, signIn, signInDemo, signOut }),
     [activeUser, signIn, signInDemo, signOut],

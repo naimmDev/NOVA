@@ -27,8 +27,8 @@ const getTeacherSlots = (teacherId) =>
     .filter((slot) => slot.teacherId === teacherId)
     .map((slot) => ({
       ...slot,
-      group: db.grupos.find((group) => group.id === slot.groupId) ?? null,
-      subject: db.asignaturas.find((subject) => subject.id === slot.subjectId) ?? null,
+      group: db.groups.find((group) => group.id === slot.groupId) ?? null,
+      subject: db.subjects.find((subject) => subject.id === slot.subjectId) ?? null,
     }));
 
 function validateWeekPayload(teacher, payload) {
@@ -142,7 +142,7 @@ export async function getTeacherWeek(teacherId, startDate = getWeekStart(), peri
   const cells = existing ? db.agendaCells.filter((cell) => cell.agendaId === existing.id) : [];
   const notes = existing ? db.agendaGroupNotes.filter((note) => note.agendaId === existing.id) : [];
   const groupIds = [...new Set(scheduleBlocks.map((slot) => slot.groupId))];
-  const groups = db.grupos
+  const groups = db.groups
     .filter((group) => groupIds.includes(group.id))
     .map((group) => ({ id: group.id, name: group.name }));
 
@@ -267,7 +267,7 @@ export async function getStudentWeek(student, startDate = getWeekStart()) {
   const coveredKeys = new Set();
 
   publishedCells.forEach((cell) => {
-    const subject = db.asignaturas.find((item) => item.id === cell.subjectId);
+    const subject = db.subjects.find((item) => item.id === cell.subjectId);
     const teacher = getUserById(cell.teacherId);
     const span = cell.blockSpan === 2 ? 2 : 1;
     for (let offset = 0; offset < span; offset += 1) {
@@ -278,7 +278,7 @@ export async function getStudentWeek(student, startDate = getWeekStart()) {
       date: cell.date,
       blockNumber: cell.blockNumber,
       blockSpan: span,
-      subjectName: subject?.nombre ?? 'Asignatura',
+      subjectName: subject?.name ?? 'Asignatura',
       teacherName: getFullName(teacher),
       activityType: cell.activityType,
       description: cell.description,
@@ -295,14 +295,14 @@ export async function getStudentWeek(student, startDate = getWeekStart()) {
         .forEach((slot) => {
           const key = `${date}-${slot.blockNumber}`;
           if (coveredKeys.has(key)) return;
-          const subject = db.asignaturas.find((item) => item.id === slot.subjectId);
+          const subject = db.subjects.find((item) => item.id === slot.subjectId);
           const teacher = getUserById(slot.teacherId);
           weekCells.push({
             key: `base-${key}-${slot.subjectId}`,
             date,
             blockNumber: slot.blockNumber,
             blockSpan: 1,
-            subjectName: subject?.nombre ?? 'Asignatura',
+            subjectName: subject?.name ?? 'Asignatura',
             teacherName: getFullName(teacher),
             activityType: 'OTHER',
             description: '',

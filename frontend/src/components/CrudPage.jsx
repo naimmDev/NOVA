@@ -7,6 +7,7 @@ import PageHeader from './PageHeader';
 import SearchBox from './SearchBox';
 import { useToast } from './ToastProvider';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { normalizeText } from '../utils/formatters';
 
 const PAGE_SIZE = 15;
 
@@ -29,7 +30,8 @@ export default function CrudPage({
   onSave,
   canDelete,
   onDelete,
- describeRow = (row) => row.titulo ?? row.name ?? row.nombre ?? `#${row.id}`,
+  describeRow = (row) => row.title ?? row.name ?? row.firstName ?? `#${row.id}`,
+  renderActions,
 }) {
   const showToast = useToast();
   const { data, loading, error, reload } = useAsyncData(load);
@@ -43,7 +45,9 @@ export default function CrudPage({
     if (error && data) showToast(error);
   }, [error, data, showToast]);
 
-  const text = query.trim().toLowerCase();
+const text = normalizeText(query);
+// y dentro del filtro:
+(!text || normalizeText(searchText(row)).includes(text))
   const rows = (data ?? []).filter(
     (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || searchText(row).toLowerCase().includes(text)),
   );
@@ -117,7 +121,7 @@ export default function CrudPage({
           <tbody>
             {visible.map((row) => (
               <tr key={row.id}>
-                {columns.map((column) => <td key={column.label}>{column.render(row, { run })}</td>)}
+                {columns.map((column) => <td key={column.label} data-label={column.label}>{column.render(row, { run })}</td>)}
                 {hasActions && (
                   <td className="r">
                     {renderActions?.(row)}

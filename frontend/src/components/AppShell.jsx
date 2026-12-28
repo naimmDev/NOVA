@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
+import { useTheme } from '../hooks/useTheme';
 import { getSchoolName } from '../services/userService';
 import { ROLE_LABELS, getFullName, getInitials } from '../utils/formatters';
-import { useTheme } from '../hooks/useTheme';
 
 export default function AppShell({ user, roleLabel, sections, activeId, badges = {}, schoolName, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const activeSection = sections.find((section) => section.id === activeId);
   const { theme, toggleTheme } = useTheme();
-  
+  const activeSection = sections.find((section) => section.id === activeId);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeId]);
@@ -57,7 +57,7 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
           <span className="avatar">{getInitials(user)}</span>
           <div>
             <b>{getFullName(user)}</b>
-            <small>{ROLE_LABELS[user.rol]}</small>
+            <small>{ROLE_LABELS[user.role]}</small>
           </div>
           <button type="button" className="icon-btn" onClick={onSignOut} title="Cerrar sesión" aria-label="Cerrar sesión">
             <Icon name="logout" />
@@ -78,8 +78,9 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
           </button>
           <span className="crumbs">{activeSection?.label}</span>
           <span className="date">
-  );
- <button
+            {new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </span>
+          <button
             type="button"
             className="icon-btn"
             onClick={toggleTheme}
@@ -87,9 +88,6 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
-          
-            {new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </span>
         </header>
         <section className="view">{children}</section>
       </main>

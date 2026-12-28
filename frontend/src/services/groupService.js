@@ -7,8 +7,8 @@ const MAX_SECTION_LENGTH = 10;
 const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true });
 
 const isGroupInUse = (groupId) =>
-  db.docentesGrupos.some((row) => row.grupoId === groupId) ||
-  db.estudiantesGrupos.some((row) => row.grupoId === groupId) ||
+  db.teacherGroups.some((row) => row.groupId === groupId) ||
+  db.studentGroups.some((row) => row.groupId === groupId) ||
   db.scheduleBlocks.some((row) => row.groupId === groupId) ||
   db.agendaCells.some((row) => row.groupId === groupId) ||
   db.agendaGroupNotes.some((row) => row.groupId === groupId);
@@ -16,12 +16,12 @@ const isGroupInUse = (groupId) =>
 export async function listGroups() {
   return db.groups
     .map((group) => {
-      const teacherIds = db.docentesGrupos.filter((row) => row.grupoId === group.id).map((row) => row.docenteId);
-      const studentIds = db.estudiantesGrupos.filter((row) => row.grupoId === group.id).map((row) => row.estudianteId);
+      const teacherIds = db.teacherGroups.filter((row) => row.groupId === group.id).map((row) => row.teacherId);
+      const studentIds = db.studentGroups.filter((row) => row.groupId === group.id).map((row) => row.studentId);
       return {
         ...group,
-        teacherNames: db.usuarios.filter((user) => teacherIds.includes(user.id)).map(getFullName),
-        studentCount: db.usuarios.filter((user) => user.activo && studentIds.includes(user.id)).length,
+        teacherNames: db.users.filter((user) => teacherIds.includes(user.id)).map(getFullName),
+        studentCount: db.users.filter((user) => user.isActive && studentIds.includes(user.id)).length,
         isInUse: isGroupInUse(group.id),
       };
     })

@@ -16,7 +16,8 @@ export function useAsyncData(load, deps = []) {
       .then((data) => {
         if (!cancelled) setState({ data, loading: false, error: '' });
       })
-      .catch(() => {
+            .catch((loadError) => {
+        console.error(loadError);
         if (!cancelled) setState((current) => ({ ...current, loading: false, error: LOAD_ERROR }));
       });
     return () => {

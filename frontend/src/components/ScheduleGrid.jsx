@@ -1,6 +1,5 @@
 import Icon from './Icon';
-import { getPeriodDays } from '../services/agendaService';
-import { ACTIVITY_TYPES, BLOCK_COUNT, getTodayString } from '../utils/formatters';
+import { ACTIVITY_TYPES, BLOCK_COUNT, getPeriodDays, getTodayString } from '../utils/formatters';
 
 const BLOCKS = Array.from({ length: BLOCK_COUNT }, (_, index) => index + 1);
 const getType = (activityType) => (activityType in ACTIVITY_TYPES ? activityType : 'OTHER');

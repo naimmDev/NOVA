@@ -3,16 +3,18 @@ import EmptyState from '../../components/EmptyState';
 import PageHeader from '../../components/PageHeader';
 import SearchBox from '../../components/SearchBox';
 import { useDbVersion } from '../../hooks/useDbVersion';
-import { getActiveAnnouncements } from '../../services/announcementService';
+import { getActiveAnnouncements, markAnnouncementRead } from '../../services/announcementService';
 import { formatDate, formatLocalDate, getFullName } from '../../utils/formatters';
+import { useAuth } from '../auth/AuthContext';
 
 // Read-only for students and teachers: only administrators create announcements (RF-10).
 export default function AnnouncementsPage() {
   useDbVersion();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const text = query.trim().toLowerCase();
-  const announcements = getActiveAnnouncements().filter(
-    (announcement) => !text || `${announcement.titulo} ${announcement.contenido}`.toLowerCase().includes(text),
+  const announcements = getActiveAnnouncements(user).filter(
+    (announcement) => !text || `${announcement.title} ${announcement.content}`.toLowerCase().includes(text),
   );
 
   return (
@@ -27,12 +29,19 @@ export default function AnnouncementsPage() {
           <div className="posts">
             {announcements.map((announcement) => (
               <article key={announcement.id} className="post">
-                <h3>{announcement.titulo}</h3>
+                <h3>{announcement.title}</h3>
                 <p className="meta">
-                  Publicado el {formatLocalDate(announcement.fechaPublicacion)} · {getFullName(announcement.autor)}
-                  {announcement.fechaRetiro && ` · Vigente hasta el ${formatDate(announcement.fechaRetiro)}`}
+                  Publicado el {formatLocalDate(announcement.publishedAt)} · {getFullName(announcement.author)}
+                  {announcement.expiresAt && ` · Vigente hasta el ${formatDate(announcement.expiresAt)}`}
                 </p>
-                <p className="body">{announcement.contenido}</p>
+                <p className="body">{announcement.content}</p>
+                {announcement.isRead ? (
+                  <small className="muted">✓ Leído</small>
+                ) : (
+                  <button type="button" className="btn ghost sm" onClick={() => markAnnouncementRead(announcement.id, user.id)}>
+                    Marcar como leído
+                  </button>
+                )}
               </article>
             ))}
           </div>

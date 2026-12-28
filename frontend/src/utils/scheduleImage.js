@@ -4,7 +4,7 @@ const DAYS_CANVAS = [
   { id: 1, name: 'Lunes',     bg: '#fef3c7', fg: '#92400e', bd: '#fde68a' },
   { id: 2, name: 'Martes',    bg: '#fce7f3', fg: '#9d174d', bd: '#fbcfe8' },
   { id: 3, name: 'Miércoles', bg: '#dcfce7', fg: '#166534', bd: '#bbf7d0' },
-  { id: 4, name: 'Jueves',    bg: '#ede9fe', fg: '#5b21b6', bd: '#ddd6fe' },
+  { id: 4, name: 'Jueves',    bg: '#dbeafe', fg: '#1e40af', bd: '#bfdbfe' },
   { id: 5, name: 'Viernes',   bg: '#ffedd5', fg: '#9a3412', bd: '#fed7aa' },
 ];
 
@@ -12,7 +12,7 @@ const TAG_COLORS = {
   MATERIALS: { label: 'Materiales',                  bg: '#fef9c3', bd: '#facc15', fg: '#854d0e', dot: '#eab308' },
   EXERCISE:  { label: 'Ejercicio / Eval.',           bg: '#dcfce7', bd: '#4ade80', fg: '#166534', dot: '#22c55e' },
   PRACTICE:  { label: 'Práctica / Taller',           bg: '#fee2e2', bd: '#f87171', fg: '#991b1b', dot: '#ef4444' },
-  OTHER:     { label: 'Sin asignación / Tema nuevo', bg: '#ffffff', bd: '#dcdfee', fg: '#4b4266', dot: '#94a3b8' },
+  OTHER:     { label: 'Sin asignación / Tema nuevo', bg: '#ffffff', bd: '#dcdfee', fg: '#3d4d66', dot: '#94a3b8' },
 };
 
 function wrapCanvasText(ctx, text, maxWidth, maxLines = 3) {
@@ -108,14 +108,14 @@ export function downloadScheduleImage({
   ctx.scale(scale, scale);
 
   // Page background
-  ctx.fillStyle = '#fbfaff';
+  ctx.fillStyle = '#f5f7fa';
   ctx.fillRect(0, 0, width, height);
 
   // Header Banner (NOVA Deep Purple Gradient)
   const grad = ctx.createLinearGradient(0, 0, width, 120);
-  grad.addColorStop(0, '#25104a');
-  grad.addColorStop(0.6, '#341866');
-  grad.addColorStop(1, '#4f2a8f');
+  grad.addColorStop(0, '#06152e');
+  grad.addColorStop(0.6, '#0a2350');
+  grad.addColorStop(1, '#103a78');
   drawRoundedRect(ctx, 28, 24, width - 56, 98, 22);
   ctx.fillStyle = grad;
   ctx.fill();
@@ -124,7 +124,7 @@ export function downloadScheduleImage({
   ctx.font = '700 28px Georgia, serif';
   ctx.fillText('NOVA · Horario Escolar', 56, 68);
 
-  ctx.fillStyle = '#e9d5ff';
+  ctx.fillStyle = '#dbeafe';
   ctx.font = '500 15px system-ui, sans-serif';
   ctx.fillText(`C.E.B.G. Aminta Martínez  ·  ${studentName} (${groupName})`, 56, 96);
 
@@ -164,9 +164,9 @@ export function downloadScheduleImage({
 
   // Header Row: BLOQUE + Mon-Fri
   drawRoundedRect(ctx, startX, startY, numColW, headerH, 12);
-  ctx.fillStyle = '#efe9fa';
+  ctx.fillStyle = '#e5effb';
   ctx.fill();
-  ctx.fillStyle = '#4f2a8f';
+  ctx.fillStyle = '#103a78';
   ctx.font = '700 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('BLOQUE', startX + numColW / 2, startY + 26);
@@ -188,13 +188,13 @@ export function downloadScheduleImage({
   // Recess Row between Block 4 and Block 5
   const recessY = gridBodyTop + RECESS_AFTER_BLOCK * (rowH + gap);
   drawRoundedRect(ctx, startX, recessY, width - 56, recessH, 12);
-  ctx.fillStyle = '#f3ecff';
+  ctx.fillStyle = '#e5effb';
   ctx.fill();
   ctx.strokeStyle = '#bec3db';
   ctx.setLineDash([5, 5]);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#4f2a8f';
+  ctx.fillStyle = '#103a78';
   ctx.font = '700 13px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('R  E  C  R  E  O', width / 2, recessY + 21);
@@ -203,12 +203,12 @@ export function downloadScheduleImage({
   for (let block = 1; block <= BLOCK_COUNT; block += 1) {
     const y = getRowY(block);
     drawRoundedRect(ctx, startX, y, numColW, rowH, 12);
-    ctx.fillStyle = '#f6f3fc';
+    ctx.fillStyle = '#f1f4f8';
     ctx.fill();
     ctx.strokeStyle = '#dcdfee';
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = '#6538b5';
+    ctx.fillStyle = '#1a4f99';
     ctx.font = '700 20px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(String(block), startX + numColW / 2, y + 46);
@@ -241,7 +241,7 @@ export function downloadScheduleImage({
         ctx.lineWidth = 1.3;
         ctx.stroke();
 
-        ctx.fillStyle = '#1f1638';
+        ctx.fillStyle = '#14233b';
         ctx.font = '700 13px system-ui, sans-serif';
         ctx.fillText(wrapCanvasText(ctx, first.subjectName, dayColW - 34, 1)[0] ?? '', x + 12, y + 22);
 
@@ -281,11 +281,11 @@ export function downloadScheduleImage({
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  ctx.fillStyle = '#4f2a8f';
+  ctx.fillStyle = '#103a78';
   ctx.font = '700 14px Georgia, serif';
   ctx.fillText(`Notas generales de la semana (${groupName})`, startX + 18, notesY + 26);
 
-  ctx.fillStyle = '#1f1638';
+  ctx.fillStyle = '#14233b';
   ctx.font = '400 13px system-ui, sans-serif';
   noteLines.forEach((line, i) => {
     ctx.fillText(line, startX + 18, notesY + 48 + i * 18);
