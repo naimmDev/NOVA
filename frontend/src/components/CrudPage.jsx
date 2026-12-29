@@ -45,11 +45,9 @@ export default function CrudPage({
     if (error && data) showToast(error);
   }, [error, data, showToast]);
 
-const text = normalizeText(query);
-// y dentro del filtro:
-(!text || normalizeText(searchText(row)).includes(text))
+  const text = normalizeText(query);
   const rows = (data ?? []).filter(
-    (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || searchText(row).toLowerCase().includes(text)),
+    (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || normalizeText(searchText(row)).includes(text)),
   );
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
