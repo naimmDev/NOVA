@@ -41,7 +41,6 @@ export default function AllUsersPage() {
       title="Usuarios"
       description="Consulta todas las cuentas del sistema y activa o desactiva su acceso. La creación y edición de administradores se realiza desde «Administradores»."
       singular="usuario"
-      load={() => listUsers(ALL_ROLES)}
       columns={columns}
       tabs={TABS}
       serverPaging

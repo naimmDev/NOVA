@@ -38,12 +38,12 @@ export default function AnnouncementsAdminPage() {
   const columns = [
     {
       label: 'Anuncio',
-      render: (row) => (
-        <>
-          <b>{row.title}</b>
-          <span className="snippet">{row.content}</span>
-        </>
-      ),
+ render: (row) => (
+  <div className="ann-cell">
+    <b>{row.titulo}</b>
+    <span className="snippet">{row.contenido}</span>
+  </div>
+),
     },
     {
       label: 'Estado',

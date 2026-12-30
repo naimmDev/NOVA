@@ -66,7 +66,6 @@ function mirrorUsers(apiUsers, { complete = true } = {}) {
   }
     if (JSON.stringify(db) !== before) commit();
   return rows;
-  return rows;
 }
 
 export async function getAssignmentCatalog() {
