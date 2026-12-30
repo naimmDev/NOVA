@@ -20,7 +20,7 @@ export function getAnnouncementStatus(announcement) {
   return isExpired(announcement.expiresAt) ? 'EXPIRED' : 'ACTIVE';
 }
 
-export const getActiveAnnouncements = (user) =>
+export const getActiveAnnouncements = async (user) =>
   db.announcements
     .filter((item) => getAnnouncementStatus(item) === 'ACTIVE')
     .filter((item) => user.role !== 'STUDENT' || item.audience === 'ALL')
@@ -66,7 +66,7 @@ function validate({ title, content, expiresAt, isPublished }, existing) {
   return '';
 }
 
-export function saveAnnouncement(admin, values, announcementId = null) {
+export async function saveAnnouncement(admin, values, announcementId = null) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const existing = announcementId ? findAnnouncement(announcementId) : null;
   if (announcementId && !existing) return { error: NOT_FOUND };
@@ -100,7 +100,7 @@ export function saveAnnouncement(admin, values, announcementId = null) {
   return { ok: true };
 }
 
-export function setAnnouncementPublished(admin, announcementId, isPublished) {
+export async function setAnnouncementPublished(admin, announcementId, isPublished) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const announcement = findAnnouncement(announcementId);
   if (!announcement) return { error: NOT_FOUND };
@@ -116,7 +116,7 @@ export function setAnnouncementPublished(admin, announcementId, isPublished) {
   return { ok: true };
 }
 
-export function deleteAnnouncement(admin, announcementId) {
+export async function deleteAnnouncement(admin, announcementId) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const announcement = findAnnouncement(announcementId);
   if (!announcement) return { error: NOT_FOUND };

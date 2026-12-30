@@ -1,6 +1,6 @@
 import { db, commit, nextId, logAction } from './mockDb';
 import { NOT_ALLOWED, canManageRole, canToggleUser } from './permissions';
-import { getFullName } from '../utils/formatters';
+import { getFullName, EMAIL_EXAMPLE } from '../utils/formatters';
 import { EMAIL_PATTERN } from '../utils/validation';
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -80,7 +80,7 @@ function validateUser(values, existing, groupIds, subjectIds) {
   if (firstName.length > MAX_NAME_LENGTH || lastName.length > MAX_NAME_LENGTH) {
     return `El nombre y el apellido admiten hasta ${MAX_NAME_LENGTH} caracteres.`;
   }
-  if (!EMAIL_PATTERN.test(email)) return 'Escribe un correo válido, por ejemplo nombre@nova.edu.';
+    if (!EMAIL_PATTERN.test(email)) return `Escribe un correo válido, por ejemplo ${EMAIL_EXAMPLE}.`;
   if (db.users.some((user) => user.email.toLowerCase() === email && user.id !== existing?.id)) {
     return 'Ya existe un usuario con ese correo.';
   }
@@ -110,7 +110,7 @@ export async function getAssignmentCatalog() {
   };
 }
 
-export function saveUser(actor, role, values, userId = null) {
+export async function saveUser(actor, role, values, userId = null) {
   if (!canManageRole(actor, role)) return { error: NOT_ALLOWED };
   const existing = userId ? db.users.find((user) => user.id === userId && user.role === role) : null;
   if (userId && !existing) return { error: 'No se encontró la cuenta.' };
@@ -144,7 +144,7 @@ export function saveUser(actor, role, values, userId = null) {
   return { ok: true };
 }
 
-export function setUserActive(actor, userId, isActive) {
+export async function setUserActive(actor, userId, isActive) {
   const target = db.users.find((user) => user.id === userId);
   if (!target) return { error: 'No se encontró la cuenta.' };
   if (!canToggleUser(actor, target)) return { error: NOT_ALLOWED };

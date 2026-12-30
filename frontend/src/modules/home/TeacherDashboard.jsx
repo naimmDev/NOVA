@@ -7,7 +7,7 @@ import { useDbVersion } from '../../hooks/useDbVersion';
 import { getTeacherAgendasOverview } from '../../services/agendaService';
 import { getActiveAnnouncements } from '../../services/announcementService';
 import { getUnreadMessageCount } from '../../services/messageService';
-import { getGroupsForUser } from '../../services/userService';
+import { getUserAcademics } from '../../services/userService';
 import { PERIOD_LABELS, formatDate, formatLocalDate } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
@@ -21,10 +21,13 @@ export default function TeacherDashboard() {
     [user.id, version],
   );
 
-  const groups = getGroupsForUser(user).map((group) => group.name);
+    const { data: academics } = useAsyncData(() => getUserAcademics(user), [user.id, version]);
+  const groups = academics?.groups ?? [];
   const agendas = overview?.rows ?? [];
   const published = agendas.filter((agenda) => agenda.isPublished).length;
-  const announcements = getActiveAnnouncements(user);
+    const { data: announcementsData } = useAsyncData(() => getActiveAnnouncements(user), [user.id, version]);
+  const announcements = announcementsData ?? [];
+  const { data: unreadMessages } = useAsyncData(() => getUnreadMessageCount(user.id), [user.id, version]);
 
   return (
     <>
@@ -33,7 +36,7 @@ export default function TeacherDashboard() {
         <StatCard icon="calendar" label="Agendas publicadas" value={published} hint="visibles para estudiantes" />
         <StatCard icon="edit" label="Borradores" value={agendas.length - published} hint="sin publicar" />
         <StatCard icon="layers" label="Grupos que atiendes" value={groups.length} hint="activos este período" />
-        <StatCard icon="message" label="Mensajes sin leer" value={getUnreadMessageCount(user.id)} hint="en tus conversaciones" />
+                <StatCard icon="message" label="Mensajes sin leer" value={unreadMessages ?? 0} hint="en tus conversaciones" />
       </div>
       <div className="two">
         <div className="card pad">

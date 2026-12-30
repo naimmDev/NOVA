@@ -90,6 +90,8 @@ npm run dev
 
 Esto levanta la aplicación React, normalmente en `http://localhost:5173`.
 
+Si tu backend usa otro puerto, copia `frontend/.env.example` como `frontend/.env` y cambia `VITE_PROXY_TARGET`.
+
 ## 7. Verificación final
 
 - Backend corriendo sin errores en su puerto.

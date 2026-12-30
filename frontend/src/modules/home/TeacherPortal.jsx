@@ -2,9 +2,9 @@ import RolePortal from './RolePortal';
 import TeacherDashboard from './TeacherDashboard';
 import TeacherAgendaPage from '../agenda/TeacherAgendaPage';
 import AnnouncementsPage from '../announcements/AnnouncementsPage';
-import MessagesPage from '../mensajeria/MessagesPage';
-import NotificationsPage from '../notificaciones/NotificationsPage';
-import ProfilePage from '../perfil/ProfilePage';
+import MessagesPage from '../messaging/MessagesPage';
+import NotificationsPage from '../notifications/NotificationsPage';
+import ProfilePage from '../profile/ProfilePage';
 
 const SECTIONS = [
   { id: 'home', label: 'Inicio', icon: 'home' },

@@ -6,17 +6,19 @@ import { useDbVersion } from '../../hooks/useDbVersion';
 import { getActiveAnnouncements, markAnnouncementRead } from '../../services/announcementService';
 import { formatDate, formatLocalDate, getFullName } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
+import { useAsyncData } from '../../hooks/useAsyncData';
 
 // Read-only for students and teachers: only administrators create announcements (RF-10).
 export default function AnnouncementsPage() {
-  useDbVersion();
   const { user } = useAuth();
+  const version = useDbVersion();
+  const { data, loading, error } = useAsyncData(() => getActiveAnnouncements(user), [user.id, version]);
   const [query, setQuery] = useState('');
   const text = query.trim().toLowerCase();
-  const announcements = getActiveAnnouncements(user).filter(
+  const announcements = (data ?? []).filter(
     (announcement) => !text || `${announcement.title} ${announcement.content}`.toLowerCase().includes(text),
   );
-
+  
   return (
     <>
       <PageHeader title="Anuncios" description="Comunicados y avisos vigentes de la escuela." />

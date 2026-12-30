@@ -7,8 +7,7 @@ import { getStudentCurrentAgendaSummary } from '../../services/agendaService';
 import { getActiveAnnouncements } from '../../services/announcementService';
 import { getUnreadMessageCount } from '../../services/messageService';
 import { getUnreadNotificationCount } from '../../services/notificationService';
-import { getGroupsForUser } from '../../services/userService';
-import { formatDate, formatLocalDate } from '../../utils/formatters';
+import { getUserAcademics } from '../../services/userService';import { formatDate, formatLocalDate } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
 const MAX_RECENT_ANNOUNCEMENTS = 3;
@@ -21,22 +20,24 @@ export default function StudentDashboard() {
     [user.id, version],
   );
 
-  const groups = getGroupsForUser(user).map((group) => group.name);
+   const { data: academics } = useAsyncData(() => getUserAcademics(user), [user.id, version]);
+  const groups = academics?.groups ?? [];
   const currentSubjects = summary?.subjects ?? [];
-  const announcements = getActiveAnnouncements(user);
-
+    const { data: announcementsData } = useAsyncData(() => getActiveAnnouncements(user), [user.id, version]);
+  const announcements = announcementsData ?? [];
+  const { data: unreadMessages } = useAsyncData(() => getUnreadMessageCount(user.id), [user.id, version]);
+  const { data: unreadNotifications } = useAsyncData(() => getUnreadNotificationCount(user.id), [user.id, version]);
   return (
     <>
       <PageHeader
         title={`Hola, ${user.firstName}`}
-        description={groups.length ? `Grupo ${groups.join(', ')}` : 'Aún no tienes un grupo asignado.'}
+                description={!academics ? 'Cargando…' : groups.length ? `Grupo ${groups.join(', ')}` : 'Aún no tienes un grupo asignado.'}
       />
       <div className="stats">
         <StatCard icon="calendar" label="Materias con agenda" value={currentSubjects.length} hint="en curso esta semana" />
         <StatCard icon="bell" label="Anuncios vigentes" value={announcements.length} hint="de la escuela" />
-        <StatCard icon="message" label="Mensajes sin leer" value={getUnreadMessageCount(user.id)} hint="en tus conversaciones" />
-        <StatCard icon="inbox" label="Notificaciones nuevas" value={getUnreadNotificationCount(user.id)} hint="por revisar" />
-      </div>
+                <StatCard icon="message" label="Mensajes sin leer" value={unreadMessages ?? 0} hint="en tus conversaciones" />
+        <StatCard icon="inbox" label="Notificaciones nuevas" value={unreadNotifications ?? 0} hint="por revisar" /> </div>
       <div className="two">
         <div className="card pad">
           <h3>Agenda de esta semana</h3>

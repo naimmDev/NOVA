@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import { useTheme } from '../hooks/useTheme';
-import { getSchoolName } from '../services/userService';
 import { ROLE_LABELS, getFullName, getInitials } from '../utils/formatters';
 
 export default function AppShell({ user, roleLabel, sections, activeId, badges = {}, schoolName, onSignOut, children }) {
@@ -36,7 +35,7 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
         </div>
         <div className="school">
           <small>Institución</small>
-          <b>{schoolName ?? getSchoolName()}</b>
+          <b>{schoolName}</b>
         </div>
         <nav aria-label="Secciones">
           {sections.map((section) => (

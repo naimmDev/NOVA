@@ -28,7 +28,7 @@ export async function listGroups() {
     .sort(byName);
 }
 
-export function saveGroup(admin, values, groupId = null) {
+export async function saveGroup(admin, values, groupId = null) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const existing = groupId ? db.groups.find((group) => group.id === groupId) : null;
   if (groupId && !existing) return { error: 'No se encontró el grupo.' };
@@ -52,7 +52,7 @@ export function saveGroup(admin, values, groupId = null) {
   return { ok: true };
 }
 
-export function setGroupActive(admin, groupId, isActive) {
+export async function setGroupActive(admin, groupId, isActive) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const group = db.groups.find((item) => item.id === groupId);
   if (!group) return { error: 'No se encontró el grupo.' };
@@ -63,7 +63,7 @@ export function setGroupActive(admin, groupId, isActive) {
   return { ok: true };
 }
 
-export function deleteGroup(admin, groupId) {
+export async function deleteGroup(admin, groupId) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const group = db.groups.find((item) => item.id === groupId);
   if (!group) return { error: 'No se encontró el grupo.' };

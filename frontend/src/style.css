@@ -546,3 +546,23 @@ button.sched-item.assigned:hover .sched-item-top svg{color:var(--p700)}
 @media (max-width:600px){
   .picker-panel{left:0;right:auto;width:min(320px,calc(100vw - 48px))}
 }
+/* Modo oscuro: texto claro en la columna de bloques */
+@media screen {
+  [data-theme="dark"] :is(.sched-corner, .sched-block) {
+    color: #dbe7ff;
+  }
+}
+/* Modo oscuro: separar el modal del fondo */
+:root[data-theme="dark"] .overlay { background: rgba(2, 6, 16, .75); }
+:root[data-theme="dark"] .modal { background: #0a101f; border: 1px solid #3b5079; }
+:root[data-theme="dark"] .modal footer { background: #0e1628; }
+
+/* Listas largas: altura fija con barra propia */
+.picker-list { max-height: 288px; overflow-y: auto; overscroll-behavior: contain; }
+
+@media screen {
+  .tbl-wrap { max-height: 60vh; overflow: auto; }
+  .tbl-wrap th { position: sticky; top: 0; z-index: 1; }
+}
+.modal .picker > .btn { width: 100%; justify-content: space-between; }
+.modal .picker-panel { position: static; width: 100%; }

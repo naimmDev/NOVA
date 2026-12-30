@@ -5,6 +5,8 @@ export const ROLE_LABELS = {
   STUDENT: 'Estudiante',
 };
 
+export const EMAIL_EXAMPLE = 'nombre@nova.edu';
+
 export const PERIOD_LABELS = { WEEKLY: 'Semanal', BIWEEKLY: 'Quincenal' };
 
 const DATE_ONLY_LENGTH = 10;

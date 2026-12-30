@@ -4,6 +4,7 @@ import EmptyState from '../../components/EmptyState';
 import SearchBox from '../../components/SearchBox';
 import { getAllowedContacts, getDisplayName } from '../../services/messageService';
 import { ROLE_LABELS, getInitials } from '../../utils/formatters';
+import { useAsyncData } from '../../hooks/useAsyncData';
 
 const FILTERS = [
   { id: 'ALL', label: 'Todos' },
@@ -15,7 +16,8 @@ export default function NewConversationModal({ user, onClose, onSelect }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('ALL');
   const text = query.trim().toLowerCase();
-  const contacts = getAllowedContacts(user).filter(
+    const { data } = useAsyncData(() => getAllowedContacts(user), [user.id]);
+  const contacts =(data ?? []).filter (
     (contact) =>
       (filter === 'ALL' || contact.role === filter) &&
       `${getDisplayName(contact)} ${contact.email}`.toLowerCase().includes(text),

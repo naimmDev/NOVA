@@ -1,4 +1,5 @@
 import { db, commit, logAction } from './mockDb';
+import { EMAIL_EXAMPLE } from '../utils/formatters';
 
 const SESSION_KEY = 'nova_mock_session';
 import { EMAIL_PATTERN } from '../utils/validation';
@@ -25,8 +26,8 @@ function startSession(user) {
 function findLoginUser(email) {
   const normalized = String(email ?? '').trim().toLowerCase();
   if (!EMAIL_PATTERN.test(normalized)) {
-    return { error: 'Escribe un correo válido, por ejemplo nombre@nova.edu.' };
-  }
+     return { error: `Escribe un correo válido, por ejemplo ${EMAIL_EXAMPLE}.` };
+    }
   const user = db.users.find((candidate) => candidate.email.toLowerCase() === normalized);
   if (!user) return { error: 'El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.' };
   if (!user.isActive) return { error: 'Esta cuenta está inactiva. Pide a un administrador que la active.' };
@@ -34,14 +35,14 @@ function findLoginUser(email) {
 }
 
 // MOCK: the real backend verifies the password against its hash. Here it is only required to be non-empty.
-export function login({ email, password }) {
+export async function login({ email, password }) {
   if (!password) return { error: 'Escribe tu contraseña.' };
   const found = findLoginUser(email);
   return found.error ? found : startSession(found.user);
 }
 
 // MOCK: shortcut for the demo buttons on the login page.
-export function loginAsDemo(email) {
+export async function loginAsDemo(email) {
   const found = findLoginUser(email);
   return found.error ? found : startSession(found.user);
 }

@@ -12,6 +12,7 @@ import {
 } from '../../services/messageService';
 import { ROLE_LABELS, formatDayLabel, formatTime, getInitials, timeAgo } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
+import { useAsyncData } from '../../hooks/useAsyncData';
 
 const getPreview = (message) => {
   if (!message) return 'Sin mensajes';
@@ -19,7 +20,7 @@ const getPreview = (message) => {
 };
 
 export default function MessagesPage() {
-  useDbVersion();
+   const version = useDbVersion();
   const { user } = useAuth();
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState('');
@@ -28,15 +29,22 @@ export default function MessagesPage() {
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
   const [newOpen, setNewOpen] = useState(false);
+  const [limit, setLimit] = useState(30);
   const threadRef = useRef(null);
 
   const text = query.trim().toLowerCase();
-  const allConversations = getConversationsForUser(user.id);
+    const { data: conversationsData } = useAsyncData(() => getConversationsForUser(user.id), [user.id, version]);
+  const allConversations = conversationsData ?? [];
   const conversations = allConversations.filter(
     (conversation) => getDisplayName(conversation.participant).toLowerCase().includes(text),
   );
   const selected = allConversations.find((conversation) => conversation.id === selectedId) ?? null;
-  const messages = selected ? getMessages(selected.id, user.id) : [];
+
+  const { data: thread } = useAsyncData(
+    async () => ({ id: selectedId, rows: selectedId ? await getMessages(selectedId, user.id) : [] }),
+    [user.id, selectedId, version],
+  );
+  const messages = thread?.id === selectedId ? thread.rows : [];
 
   useEffect(() => {
     if (selectedId) markConversationRead(selectedId, user.id);
@@ -55,13 +63,14 @@ export default function MessagesPage() {
   const selectConversation = (id) => {
     setSelectedId(id);
     resetComposer();
+        setLimit(30);
   };
 
-  const handleSubmit = () => {
+    const handleSubmit = async () => {
     if (!selected) return;
     const result = editingId
-      ? editMessage({ messageId: editingId, userId: user.id, content: draft })
-      : sendMessage({ conversationId: selected.id, senderId: user.id, content: draft });
+      ? await editMessage({ messageId: editingId, userId: user.id, content: draft })
+      : await sendMessage({ conversationId: selected.id, senderId: user.id, content: draft });
     if (result.error) setError(result.error);
     else resetComposer();
   };
@@ -72,8 +81,8 @@ export default function MessagesPage() {
     setError('');
   };
 
-  const handleDelete = () => {
-    const result = deleteMessage({ messageId: deletingId, userId: user.id });
+    const handleDelete = async () => {
+    const result = await deleteMessage({ messageId: deletingId, userId: user.id });
     setDeletingId(null);
     resetComposer();
     if (result.error) setError(result.error);
@@ -85,8 +94,8 @@ export default function MessagesPage() {
     handleSubmit();
   };
 
-  const handleSelectContact = (contactId) => {
-    const result = findOrCreateConversation(user, contactId);
+  const handleSelectContact = async (contactId) => {
+    const result = await findOrCreateConversation(user, contactId);
     setNewOpen(false);
     if (result.conversationId) selectConversation(result.conversationId);
   };
@@ -103,7 +112,7 @@ export default function MessagesPage() {
             <SearchBox value={query} onChange={setQuery} placeholder="Buscar conversaciones" />
           </div>
           <div className="convo-list">
-            {conversations.length ? conversations.map((conversation) => (
+           {!conversationsData ? <EmptyState title="Cargando…" /> : conversations.length ? conversations.map((conversation) => (
               <button key={conversation.id} type="button"
                 className={`convo${conversation.id === selectedId ? ' on' : ''}`}
                 onClick={() => selectConversation(conversation.id)}>
@@ -136,7 +145,12 @@ export default function MessagesPage() {
                 </div>
               </div>
               <div className="thread" ref={threadRef} role="log" aria-live="polite">
-                {messages.map((message, index) => {
+               {messages.length > limit && (
+  <button type="button" className="btn ghost sm" onClick={() => setLimit(limit + 30)}>
+    Ver anteriores
+  </button>
+)}
+{messages.slice(-limit).map((message, index) => {
                   const day = formatDayLabel(message.createdAt);
                   const isNewDay = index === 0 || day !== formatDayLabel(messages[index - 1].createdAt);
                   return (

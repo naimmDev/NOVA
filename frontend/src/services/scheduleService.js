@@ -31,7 +31,8 @@ export async function listScheduleTeachers() {
     .map((user) => ({
       id: user.id,
       name: getFullName(user),
-      nationalId: user.nationalId,
+    code: user.code,
+    nationalId: user.nationalId,
       blocksCount: db.scheduleBlocks.filter((block) => block.teacherId === user.id).length,
     }))
     .sort(byName);

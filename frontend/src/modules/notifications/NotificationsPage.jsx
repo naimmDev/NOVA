@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
@@ -10,6 +11,7 @@ import {
 } from '../../services/notificationService';
 import { timeAgo } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
+import { useAsyncData } from '../../hooks/useAsyncData';
 
 const TYPE_CONFIG = {
   AGENDA: { icon: 'calendar', target: '#agenda' },
@@ -18,11 +20,19 @@ const TYPE_CONFIG = {
 };
 const DEFAULT_TYPE = { icon: 'bell', target: '#notifications' };
 
+const PAGE_SIZE = 10;
+
 export default function NotificationsPage() {
-  useDbVersion();
+  const version = useDbVersion();
   const { user } = useAuth();
-  const notifications = getNotificationsForUser(user.id);
-  const unreadCount = getUnreadNotificationCount(user.id);
+    const { data, loading, error } = useAsyncData(
+    () => getNotificationsForUser(user.id),
+    [user.id, version],
+  );
+  const notifications = data ?? [];
+    const { data: unreadData } = useAsyncData(() => getUnreadNotificationCount(user.id), [user.id, version]);
+  const unreadCount = unreadData ?? 0;
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   return (
     <>
@@ -34,9 +44,11 @@ export default function NotificationsPage() {
         )}
       />
       <div className="card">
-        {notifications.length ? (
+       {!data ? (
+  <EmptyState title={loading ? 'Cargando…' : error} />
+) : notifications.length ? (
           <ul className="notif-list">
-            {notifications.map((notification) => {
+            {notifications.slice(0, limit).map((notification) => {
               const config = TYPE_CONFIG[notification.tipo] ?? DEFAULT_TYPE;
               return (
                 <li key={notification.id}>
@@ -55,6 +67,13 @@ export default function NotificationsPage() {
         ) : (
           <EmptyState title="No tienes notificaciones">Te avisaremos aquí cuando haya novedades.</EmptyState>
         )}
+        {notifications.length > limit && (
+  <div className="foot">
+    <button type="button" className="btn ghost sm" onClick={() => setLimit(limit + PAGE_SIZE)}>
+      Ver más
+    </button>
+  </div>
+)}
       </div>
     </>
   );

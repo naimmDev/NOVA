@@ -25,7 +25,7 @@ export function getDisplayName(user) {
   return groups ? `${getFullName(user)} · ${groups}` : getFullName(user);
 }
 
-export function getAllowedContacts(user) {
+export async  function getAllowedContacts(user) {
   const groupIds = getGroupIdsForUser(user);
   let candidates = [];
   if (user.role === 'STUDENT') candidates = getTeachersInGroups(groupIds);
@@ -35,7 +35,7 @@ export function getAllowedContacts(user) {
   return [...contacts.values()].sort((a, b) => getFullName(a).localeCompare(getFullName(b), 'es'));
 }
 
-export function getConversationsForUser(userId) {
+export async function getConversationsForUser(userId) {
   return db.conversations
     .filter((conversation) => isParticipant(conversation.id, userId))
     .map((conversation) => {
@@ -55,7 +55,7 @@ export function getConversationsForUser(userId) {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export function getMessages(conversationId, userId) {
+export async function getMessages(conversationId, userId) {
   if (!isParticipant(conversationId, userId)) return [];
   return db.messages
     .filter((message) => message.conversationId === conversationId)
@@ -69,7 +69,7 @@ function validateContent(content) {
   return '';
 }
 
-export function sendMessage({ conversationId, senderId, content }) {
+export async function sendMessage({ conversationId, senderId, content }) {
   const text = String(content ?? '').trim();
   const error = validateContent(text);
   if (error) return { error };
@@ -86,7 +86,7 @@ export function sendMessage({ conversationId, senderId, content }) {
   return { ok: true };
 }
 
-export function editMessage({ messageId, userId, content }) {
+export async function editMessage({ messageId, userId, content }) {
   const message = db.messages.find((item) => item.id === messageId);
   if (!message || !canModify(message, userId)) return { error: EXPIRED_ERROR };
   const text = String(content ?? '').trim();
@@ -97,7 +97,7 @@ export function editMessage({ messageId, userId, content }) {
   return { ok: true };
 }
 
-export function deleteMessage({ messageId, userId }) {
+export async function deleteMessage({ messageId, userId }) {
   const message = db.messages.find((item) => item.id === messageId);
   if (!message || !canModify(message, userId)) return { error: EXPIRED_ERROR };
   message.deletedAt = new Date().toISOString();
@@ -105,7 +105,7 @@ export function deleteMessage({ messageId, userId }) {
   return { ok: true };
 }
 
-export function markConversationRead(conversationId, userId) {
+export async function markConversationRead(conversationId, userId) {
   const readAt = new Date().toISOString();
   const unread = db.messageReads.filter(
     (row) =>
@@ -116,8 +116,8 @@ export function markConversationRead(conversationId, userId) {
   if (unread.length) commit();
 }
 
-export function findOrCreateConversation(user, contactId) {
-  if (!getAllowedContacts(user).some((contact) => contact.id === contactId)) {
+export async function findOrCreateConversation(user, contactId) {
+    if (!(await getAllowedContacts(user)).some((contact) => contact.id === contactId)) {
     return { error: 'No puedes escribirle a este usuario.' };
   }
   const existing = db.conversations.find(
@@ -136,4 +136,4 @@ export function findOrCreateConversation(user, contactId) {
   return { conversationId: conversation.id };
 }
 
-export const getUnreadMessageCount = (userId) => db.messageReads.filter((row) => isUnread(row, userId)).length;
+export const getUnreadMessageCount = async(userId) => db.messageReads.filter((row) => isUnread(row, userId)).length;

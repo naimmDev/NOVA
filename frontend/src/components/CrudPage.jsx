@@ -101,8 +101,8 @@ export default function CrudPage({
     if (loading && !data) return <EmptyState title="Cargando…" />;
     if (!rows.length) {
       return (
-        <EmptyState title={query ? 'Sin resultados' : `Aún no hay ${title.toLowerCase()}`}>
-          {query ? 'Prueba con otra búsqueda.' : canCreate ? `Crea el primero con el botón «${createLabel}».` : null}
+        <EmptyState title={text ? 'Sin resultados' : `Aún no hay ${title.toLowerCase()}`}>
+  {text ? 'Prueba con otra búsqueda.' : canCreate ? `Crea el primero con el botón «${createLabel}».` : null}
         </EmptyState>
       );
     }
@@ -185,7 +185,7 @@ export default function CrudPage({
 
       {editing !== undefined && (
         <EntityFormModal
-          title={editing ? `Editar ${singular}` : `Nuevo ${singular}`}
+          title={editing ? `Editar ${singular}` : createLabel}
           fields={getFields(editing === null, editing)}
           initialValues={editing ? getInitialValues(editing) : defaults}
           isNew={editing === null}

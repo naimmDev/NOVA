@@ -3,10 +3,14 @@ import CrudPage from '../../components/CrudPage';
 import { ActiveStatusBadge } from '../../components/StatusBadge';
 import { deleteGroup, listGroups, saveGroup, setGroupActive } from '../../services/groupService';
 import { useAuth } from '../auth/AuthContext';
+import { GRADE, onlyGrade, onlySection } from '../../utils/fieldRules';
 
 const FIELDS = [
-  { key: 'grade', label: 'Grado', required: true, maxLength: 15 },
-  { key: 'section', label: 'Sección', required: true, maxLength: 10 },
+   {
+    key: 'grade', label: 'Grado', required: true, sanitize: onlyGrade,
+    pattern: GRADE, patternError: 'El grado es un número de 1 o 2 dígitos.',
+  },
+  { key: 'section', label: 'Sección', required: true, sanitize: onlySection },
   { key: 'isActive', label: 'Estado', type: 'checkbox', text: 'Grupo activo', wide: true },
 ];
 

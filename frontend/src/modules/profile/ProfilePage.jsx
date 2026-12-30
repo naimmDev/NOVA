@@ -1,14 +1,16 @@
 import Chips from '../../components/Chips';
 import PageHeader from '../../components/PageHeader';
-import { getGroupsForUser, getSubjectsForTeacher } from '../../services/userService';
+import { useAsyncData } from '../../hooks/useAsyncData';
+import { getUserAcademics } from '../../services/userService';
 import { ROLE_LABELS, getFullName, getInitials } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
 export default function ProfilePage() {
   const { user } = useAuth();
   const isTeacher = user.role === 'TEACHER';
-  const groups = getGroupsForUser(user).map((group) => group.name);
-  const subjects = isTeacher ? getSubjectsForTeacher(user.id).map((subject) => subject.name) : [];
+   const { data: academics } = useAsyncData(() => getUserAcademics(user), [user.id]);
+  const groups = academics?.groups ?? [];
+  const subjects = academics?.subjects ?? [];
 
   return (
     <>

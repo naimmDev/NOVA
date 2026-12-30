@@ -15,6 +15,7 @@ import {
 import { formatLocalDate, getFullName } from '../../utils/formatters';
 import { openTeacherSchedule } from '../../utils/scheduleNavigation';
 import { useAuth } from '../auth/AuthContext';
+import { EMAIL, NATIONAL_ID, onlyName, onlyNationalId, randomPassword } from '../../utils/fieldRules';
 
 const NATIONAL_ID_COLUMN = { label: 'Cédula', render: (row) => row.nationalId ?? '—' };
 
@@ -82,18 +83,25 @@ function UsersPage({ role }) {
   const { data: catalog } = useAsyncData(getAssignmentCatalog);
 
   const getFields = (isNew) => [
-    { key: 'firstName', label: 'Nombre', required: true, maxLength: 60 },
-    { key: 'lastName', label: 'Apellido', required: true, maxLength: 60 },
-    ...(config.hasNationalId ? [{ key: 'nationalId', label: 'Cédula', wide: true, maxLength: 20 }] : []),
-    { key: 'email', label: 'Correo electrónico', type: 'email', required: true, wide: true },
+       { key: 'firstName', label: 'Nombre', required: true, maxLength: 60, sanitize: onlyName },
+    { key: 'lastName', label: 'Apellido', required: true, maxLength: 60, sanitize: onlyName },
+    ...(config.hasNationalId ? [{
+     key: 'nationalId', label: 'Cédula', wide: true, maxLength: 16,
+sanitize: onlyNationalId, pattern: NATIONAL_ID, patternError: 'Cédula no válida. Ej. 8-1024-512 o E-8-12345.',
+    }] : []),
+    {
+      key: 'email', label: 'Correo electrónico', type: 'email', required: true, wide: true,
+      pattern: EMAIL, patternError: 'El correo debe tener @ y dominio.',
+    },
     {
       key: 'password',
       label: 'Contraseña',
       type: 'password',
       required: 'create',
       wide: true,
+      generate: randomPassword,
       hint: isNew
-        ? `Contraseña inicial, mínimo ${MIN_PASSWORD_LENGTH} caracteres.`
+        ? `Contraseña generada (mínimo ${MIN_PASSWORD_LENGTH} caracteres). Cópiala antes de guardar.`
         : 'Déjala vacía para conservar la actual.',
     },
     ...(config.groupLabel ? [{
@@ -141,8 +149,7 @@ function UsersPage({ role }) {
       createdText={config.createdText}
       load={() => listUsers([role])}
       columns={columns}
-      searchText={(row) =>
-        `${getFullName(row)} ${row.email} ${row.code} ${row.nationalId ?? ''} ${row.groupNames.join(' ')}`}
+     searchText={(row) => `${getFullName(row)} ${row.email} ${row.code} ${row.nationalId ?? ''}`}
       getFields={getFields}
       defaults={DEFAULT_VALUES}
       getInitialValues={toFormValues}

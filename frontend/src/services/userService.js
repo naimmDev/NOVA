@@ -1,6 +1,6 @@
 import { db } from './mockDb';
 
-export const getSchoolName = () => db.config.escuela;
+export const getSchoolName = () => import.meta.env.VITE_SCHOOL_NAME || 'C.E.B.G. Aminta Martínez';
 
 export const getUserById = (id) => db.users.find((user) => user.id === id) ?? null;
 
@@ -39,3 +39,7 @@ export function getTeachersInGroups(groupIds) {
     .map((row) => row.teacherId);
   return db.users.filter((user) => user.isActive && teacherIds.includes(user.id));
 }
+export const getUserAcademics = async (user) => ({
+  groups: getGroupsForUser(user).map((group) => group.name),
+  subjects: user.role === 'TEACHER' ? getSubjectsForTeacher(user.id).map((subject) => subject.name) : [],
+});

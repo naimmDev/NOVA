@@ -9,22 +9,22 @@ export function createNotifications(userIds, tipo, titulo, mensaje) {
   });
 }
 
-export const getNotificationsForUser = (userId) =>
+export const getNotificationsForUser = async (userId) =>
   db.notificaciones
     .filter((notification) => notification.usuarioId === userId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-export const getUnreadNotificationCount = (userId) =>
+export const getUnreadNotificationCount = async (userId) =>
   db.notificaciones.filter((notification) => notification.usuarioId === userId && !notification.leida).length;
 
-export function markNotificationRead(notificationId, userId) {
+export async function markNotificationRead(notificationId, userId) {
   const notification = db.notificaciones.find((row) => row.id === notificationId && row.usuarioId === userId);
   if (!notification || notification.leida) return;
   notification.leida = true;
   commit();
 }
 
-export function markAllNotificationsRead(userId) {
+export async function markAllNotificationsRead(userId) {
   let changed = false;
   db.notificaciones.forEach((notification) => {
     if (notification.usuarioId === userId && !notification.leida) {

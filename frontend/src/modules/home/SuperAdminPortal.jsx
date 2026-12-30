@@ -1,6 +1,6 @@
 import RolePortal from './RolePortal';
 import SuperAdminDashboard from './SuperAdminDashboard';
-import AuditLogPage from '../bitacora/AuditLogPage';
+import AuditLogPage from '../audit/AuditLogPage';
 import AllUsersPage from '../users/AllUsersPage';
 import { AdminsPage } from '../users/UsersPage';
 

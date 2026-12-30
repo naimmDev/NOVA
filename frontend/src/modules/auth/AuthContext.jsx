@@ -16,8 +16,8 @@ export function AuthProvider({ children }) {
     return result;
   }, []);
 
-  const signIn = useCallback((credentials) => startWith(authService.login(credentials)), [startWith]);
-  const signInDemo = useCallback((email) => startWith(authService.loginAsDemo(email)), [startWith]);
+    const signIn = useCallback(async (credentials) => startWith(await authService.login(credentials)), [startWith]);
+  const signInDemo = useCallback(async (email) => startWith(await authService.loginAsDemo(email)), [startWith]);
   const signOut = useCallback(() => {
     authService.logout();
     setUserId(null);

@@ -25,7 +25,7 @@ export async function listSubjects() {
     .sort(byName);
 }
 
-export function saveSubject(admin, values, subjectId = null) {
+export async  function saveSubject(admin, values, subjectId = null) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const existing = subjectId ? db.subjects.find((subject) => subject.id === subjectId) : null;
   if (subjectId && !existing) return { error: 'No se encontró la asignatura.' };
@@ -47,7 +47,7 @@ export function saveSubject(admin, values, subjectId = null) {
   return { ok: true };
 }
 
-export function setSubjectActive(admin, subjectId, isActive) {
+export async function setSubjectActive(admin, subjectId, isActive) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const subject = db.subjects.find((item) => item.id === subjectId);
   if (!subject) return { error: 'No se encontró la asignatura.' };
@@ -58,7 +58,7 @@ export function setSubjectActive(admin, subjectId, isActive) {
   return { ok: true };
 }
 
-export function deleteSubject(admin, subjectId) {
+export async function deleteSubject(admin, subjectId) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const subject = db.subjects.find((item) => item.id === subjectId);
   if (!subject) return { error: 'No se encontró la asignatura.' };

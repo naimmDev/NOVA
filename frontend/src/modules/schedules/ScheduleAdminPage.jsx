@@ -171,17 +171,19 @@ export default function ScheduleAdminPage() {
 <SearchPicker
   key={view}
   value={isTeacherView ? activeTeacherId : activeGroupId}
-  placeholder={isTeacherView ? 'Nombre o cédula' : 'Grado o grupo, ej. 10'}
+  placeholder={isTeacherView ? 'Nombre, cédula o código' : 'Grado o grupo, ej. 10'}
   options={owners.data.map((item) => ({
     id: item.id,
     label: `${item.name} (${item.blocksCount} ${item.blocksCount === 1 ? 'bloque' : 'bloques'})`,
-    searchText: `${item.name} ${item.nationalId ?? ''}`,
+    searchText: `${item.name} ${item.code ?? ''} ${item.nationalId ?? ''}`,
   }))}
   onChange={(next) => (isTeacherView ? guard(() => setTeacherId(next)) : setGroupId(next))}
 />
-      {isTeacherView && (
-        <span className="sched-hint">Haz clic en cualquier celda para asignar Grupo + Materia o dejarla libre.</span>
-      )}
+   <span className="sched-hint">
+  {isTeacherView
+    ? 'Haz clic en cualquier celda para asignar Grupo + Materia o dejarla libre.'
+    : 'Selecciona un grupo para ver su horario.'}
+</span>
     </div>
   );
 
