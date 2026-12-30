@@ -1,16 +1,18 @@
 import { db } from './mockDb';
 import { getAnnouncementStatus } from './announcementService';
 import { getRecentActivity } from './auditService';
+import { listUsers } from './userAdminService';
 
 const MAX_RECENT_ANNOUNCEMENTS = 4;
 const RECENT_ACTIVITY_LIMIT = 6;
 
 function countByRole(role) {
-  const users = db.users.filter((user) => user.role === role);
+    const users = db.users.filter((user) => user.apiId && user.role === role);
   return { active: users.filter((user) => user.isActive).length, total: users.length };
 }
 
 export async function getAdminOverview() {
+    await listUsers([]);
   const announcements = db.announcements.map((announcement) => ({
     ...announcement,
     status: getAnnouncementStatus(announcement),
@@ -38,11 +40,12 @@ export async function getAdminOverview() {
       .slice(0, MAX_RECENT_ANNOUNCEMENTS),
   };
 }
-
 export async function getSuperAdminOverview() {
+  await listUsers([]);
+  const accounts = db.users.filter((user) => user.apiId);
   return {
-    totalAccounts: db.users.length,
-    inactiveAccounts: db.users.filter((user) => !user.isActive).length,
+    totalAccounts: accounts.length,
+    inactiveAccounts: accounts.filter((user) => !user.isActive).length,
     admins: countByRole('ADMIN').total,
     teachers: countByRole('TEACHER').total,
     students: countByRole('STUDENT').total,

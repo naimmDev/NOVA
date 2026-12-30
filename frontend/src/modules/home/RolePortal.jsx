@@ -17,8 +17,8 @@ export default function RolePortal({ roleLabel, sections, pages }) {
   const { data: notifications } = useAsyncData(() => getUnreadNotificationCount(user.id), [user.id, version]);
   const badges = { messages: messages ?? 0, notifications: notifications ?? 0 };
   return (
-    <AppShell user={user} roleLabel={roleLabel} sections={sections} activeId={activeId} badges={badges} onSignOut={signOut}>
-      schoolName={getSchoolName()}
+    <AppShell user={user} roleLabel={roleLabel} sections={sections} activeId={activeId} badges={badges} onSignOut={signOut} schoolName={getSchoolName()}>
+      
       <Page />
     </AppShell>
   );

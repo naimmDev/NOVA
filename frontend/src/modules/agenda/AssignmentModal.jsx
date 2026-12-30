@@ -11,6 +11,15 @@ export default function AssignmentModal({ cell, rangeLabel, canSpanTwo, onSave, 
   const dayObj = new Date(`${cell.date}T12:00:00`);
   const dayOfWeek = ((dayObj.getDay() + 6) % 7) + 1;
   const dayLabel = WEEKDAYS.find((item) => item.id === dayOfWeek)?.label ?? '';
+  
+  const handleClose = () => {
+    const isDirty =
+      description !== (cell.description ?? '') ||
+      activityType !== (cell.activityType ?? 'OTHER') ||
+      spanTwo !== (cell.blockSpan === 2 && canSpanTwo);
+    if (isDirty && !window.confirm('Tienes cambios sin guardar. ¿Quieres descartarlos?')) return;
+    onClose();
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -25,13 +34,13 @@ export default function AssignmentModal({ cell, rangeLabel, canSpanTwo, onSave, 
   const footer = (
     <>
       <button type="button" className="sched-clear" onClick={onClear}>Limpiar celda</button>
-      <button type="button" className="btn ghost" onClick={onClose}>Cancelar</button>
+      <button type="button" className="btn ghost" onClick={handleClose}>Cancelar</button>
       <button type="submit" form="assignment-form" className="btn primary" disabled={!description.trim()}>Guardar</button>
     </>
   );
 
   return (
-    <Modal title="Editar asignación" onClose={onClose} footer={footer}>
+    <Modal title="Editar asignación" onClose={handleClose} footer={footer}>
       <form id="assignment-form" onSubmit={handleSubmit} noValidate>
         <div className="chips">
           <span className="chip">{dayLabel} {formatDate(cell.date)} · Bloque {cell.blockNumber}</span>

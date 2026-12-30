@@ -16,7 +16,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
-  const { signIn, signInDemo } = useAuth();
+ const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -29,7 +29,7 @@ export default function LoginPage() {
   };
 
   const handleDemo = async (demoEmail) => {
-    const result = await signInDemo(demoEmail);
+    const result = await signIn({ email: demoEmail, password: 'NovaDemo2026!' });
     if (result.error) setError(result.error);
   };
 
