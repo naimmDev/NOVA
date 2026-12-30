@@ -14,7 +14,7 @@ Guía de convenciones para que los 6 integrantes trabajen de forma consistente, 
   function obtenerUsuarioPorId(id) { }
   const estaActivo = true;
   ```
-- **Base de datos** (tablas, columnas en `schema.prisma`): **español**, tal como fue aprobado en la propuesta de base de datos con la profesora (`usuarios`, `nombre`, `docenteId`, etc.). No renombrar sin discutirlo en equipo primero, ya que afecta migraciones existentes.
+- **Base de datos** (tablas y columnas en PostgreSQL): **español**. En `schema.prisma`, los modelos, campos y enums se escriben en **inglés** y se enlazan con los nombres en español mediante `@map` / `@@map`. El código, Prisma Client y los JSON de la API van en inglés.
 - **Documentación del proyecto** (README, manuales, esta guía): español, ya que es lo que se entrega al colegio y a la profesora.
 
 ## 2. Convenciones de nombres en el código

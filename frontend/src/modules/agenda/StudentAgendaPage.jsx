@@ -101,8 +101,8 @@ export default function StudentAgendaPage() {
               <span className="avatar sm">{getInitials(user)}</span>
               <span>{studentName} · {groupLabel}</span>
             </span>
-            {user.cedula && (
-              <span className="chip">Cédula: {user.cedula}</span>
+            {user.nationalId && (
+              <span className="chip">Cédula: {user.nationalId}</span>
             )}
           </div>
 

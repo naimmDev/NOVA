@@ -1,9 +1,11 @@
 export const ROLE_LABELS = {
   SUPERADMIN: 'SuperAdmin',
   ADMIN: 'Administrador',
-  DOCENTE: 'Docente',
-  ESTUDIANTE: 'Estudiante',
+  TEACHER: 'Docente',
+  STUDENT: 'Estudiante',
 };
+
+export const EMAIL_EXAMPLE = 'nombre@nova.edu';
 
 export const PERIOD_LABELS = { WEEKLY: 'Semanal', BIWEEKLY: 'Quincenal' };
 
@@ -62,10 +64,10 @@ export function timeAgo(value) {
   return hours < 24 ? `hace ${hours} h` : `hace ${Math.round(hours / 24)} d`;
 }
 
-export const getFullName = (user) => (user ? `${user.nombre} ${user.apellido}` : 'Sistema');
+export const getFullName = (user) => (user ? `${user.firstName} ${user.lastName}` : 'Sistema');
 
 export const getInitials = (user) =>
-  ((user?.nombre?.[0] ?? '') + (user?.apellido?.[0] ?? '')).toUpperCase();
+  ((user?.firstName?.[0] ?? '') + (user?.lastName?.[0] ?? '')).toUpperCase();
 
 // ---------- Weekly / Biweekly schedule ----------
 export const WEEKDAYS = [
@@ -96,4 +98,30 @@ export function addDays(value, days) {
 export function getWeekStart(value = getTodayString()) {
   const date = new Date(`${toDateOnly(value)}T12:00:00`);
   return addDays(value, -((date.getDay() + 6) % 7));
+}
+
+export function getPeriodDays(startDate, period = 'WEEKLY') {
+  const weeks = period === 'BIWEEKLY' ? 2 : 1;
+  return Array.from({ length: weeks }, (_, week) => week).flatMap((week) =>
+    WEEKDAYS.map((day) => ({
+      ...day,
+      dayOfWeek: day.id,
+      date: addDays(startDate, week * 7 + (day.id - 1)),
+    })),
+  );
+}
+// Lowercase text without accents or "°", so "andres" finds "Andrés" and "10a" finds "10°A".
+export const normalizeText = (value) =>
+  String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f°]/g, '').toLowerCase().trim();
+
+export function formatDayLabel(value) {
+  const day = toDateString(new Date(value));
+  const age = Math.round((new Date(`${getTodayString()}T12:00:00`) - new Date(`${day}T12:00:00`)) / 86400000);
+  if (age === 0) return 'Hoy';
+  if (age === 1) return 'Ayer';
+  if (age < 7) {
+    const weekday = new Date(value).toLocaleDateString('es-PA', { weekday: 'long' });
+    return weekday.charAt(0).toUpperCase() + weekday.slice(1);
+  }
+  return formatDate(day);
 }

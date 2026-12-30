@@ -8,8 +8,8 @@ import ScheduleGrid from '../../components/ScheduleGrid';
 import { useToast } from '../../components/ToastProvider';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useDbVersion } from '../../hooks/useDbVersion';
-import { getPeriodDays, getTeacherWeek, saveTeacherWeek } from '../../services/agendaService';
-import { BLOCK_COUNT, RECESS_AFTER_BLOCK, addDays, formatDate, getFullName, getWeekStart } from '../../utils/formatters';
+import { getTeacherWeek, saveTeacherWeek } from '../../services/agendaService';
+import { BLOCK_COUNT, RECESS_AFTER_BLOCK, addDays, formatDate, getFullName, getPeriodDays, getWeekStart } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
 const FIXED_PERIOD = 'WEEKLY';

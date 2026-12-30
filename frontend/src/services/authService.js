@@ -1,51 +1,73 @@
-import { db, commit, logAction } from './mockDb';
+import { db, commit, nextId, logAction } from './mockDb';
+import { EMAIL_EXAMPLE } from '../utils/formatters';
+import { EMAIL_PATTERN } from '../utils/validation';
 
-const SESSION_KEY = 'nova_mock_session';
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-// Only administrative sign-ins are audited (RF-17); logging 600+ students would bury the useful entries.
+// Only administrative sign-ins are audited (RF-17).
 const AUDITED_ROLES = ['ADMIN', 'SUPERADMIN'];
+const CONNECTION_ERROR = 'No se pudo conectar con el servidor. Intenta de nuevo.';
 
-export function getSessionUserId() {
+async function request(path, { method = 'GET', body } = {}) {
   try {
-    return JSON.parse(sessionStorage.getItem(SESSION_KEY))?.userId ?? null;
+    const response = await fetch(`/api/auth/${path}`, {
+      method,
+      credentials: 'include',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    return response.ok ? data : { error: data.error || CONNECTION_ERROR };
   } catch {
-    return null;
+    return { error: CONNECTION_ERROR };
   }
 }
 
-function startSession(user) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ userId: user.id }));
-  if (AUDITED_ROLES.includes(user.rol)) {
-    logAction(user.id, 'LOGIN', 'usuarios', 'Inicio de sesión', user.id);
+// TEMPORARY (until B-08): the other screens still use mockDb, so the real account
+// is linked to the demo user with the same email.
+function toMockUserId(apiUser) {
+  const email = apiUser.email.toLowerCase();
+  let user = db.users.find((candidate) => candidate.email.toLowerCase() === email);
+  if (!user) {
+    const { code, nationalId, firstName, lastName, updatedAt } = apiUser;
+    user = { id: nextId('users'), code, nationalId, firstName, lastName, email, createdAt: updatedAt, updatedAt };
+    db.users.push(user);
+  }
+  Object.assign(user, { role: apiUser.role, isActive: apiUser.isActive });
+   const groups = apiUser.groups ?? [];
+  groups.forEach((group) => {
+    const index = db.groups.findIndex((item) => item.id === group.id);
+    if (index === -1) db.groups.push(group);
+    else db.groups[index] = group;
+  });
+  if (user.role === 'TEACHER') {
+    db.teacherGroups = db.teacherGroups.filter((row) => row.teacherId !== user.id);
+    groups.forEach((group) => db.teacherGroups.push({ teacherId: user.id, groupId: group.id }));
+  } else if (user.role === 'STUDENT') {
+    db.studentGroups = db.studentGroups.filter((row) => row.studentId !== user.id);
+    groups.forEach((group) => db.studentGroups.push({ studentId: user.id, groupId: group.id }));
   }
   commit();
-  return { userId: user.id };
+  return user.id;
 }
 
-function findLoginUser(email) {
+export async function restoreSession() {
+  const result = await request('me');
+  return result.error ? result : { userId: toMockUserId(result.user) };
+}
+
+export async function login({ email, password }) {
   const normalized = String(email ?? '').trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(normalized)) {
-    return { error: 'Escribe un correo válido, por ejemplo nombre@nova.edu.' };
-  }
-  const user = db.usuarios.find((candidate) => candidate.email.toLowerCase() === normalized);
-  if (!user) return { error: 'El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.' };
-  if (!user.activo) return { error: 'Esta cuenta está inactiva. Pide a un administrador que la active.' };
-  return { user };
-}
-
-// MOCK: the real backend verifies the password against its hash. Here it is only required to be non-empty.
-export function login({ email, password }) {
+  if (!EMAIL_PATTERN.test(normalized)) return { error: `Escribe un correo válido, por ejemplo ${EMAIL_EXAMPLE}.` };
   if (!password) return { error: 'Escribe tu contraseña.' };
-  const found = findLoginUser(email);
-  return found.error ? found : startSession(found.user);
+
+  const result = await request('login', { method: 'POST', body: { email: normalized, password } });
+  if (result.error) return result;
+
+  const userId = toMockUserId(result.user);
+  if (AUDITED_ROLES.includes(result.user.role)) {
+    logAction(userId, 'LOGIN', 'usuarios', 'Inicio de sesión', userId);
+    commit();
+  }
+  return { userId };
 }
 
-// MOCK: shortcut for the demo buttons on the login page.
-export function loginAsDemo(email) {
-  const found = findLoginUser(email);
-  return found.error ? found : startSession(found.user);
-}
-
-export function logout() {
-  sessionStorage.removeItem(SESSION_KEY);
-}
+export const logout = () => request('logout', { method: 'POST' });

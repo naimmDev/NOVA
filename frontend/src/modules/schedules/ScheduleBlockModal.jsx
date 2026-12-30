@@ -2,6 +2,7 @@ import { useState } from 'react';
 import FormField from '../../components/FormField';
 import Modal from '../../components/Modal';
 import { WEEKDAYS } from '../../utils/formatters';
+import SearchPicker from '../../components/SearchPicker';
 
 // Modal to assign (or remove) the group and subject of one slot of a teacher's base schedule.
 // `busyGroups` maps groupId -> name of the other teacher who already has that group in this slot.
@@ -39,27 +40,19 @@ export default function ScheduleBlockModal({ slot, teacherName, groups, subjects
             Este docente no tiene grupos o asignaturas asignados. Asígnalos primero en la sección Docentes.
           </p>
         ) : null}
-        <FormField label="Grupo" htmlFor="schedule-group" required>
-          <select id="schedule-group" value={groupId} autoFocus onChange={(event) => setGroupId(event.target.value)}>
-            <option value="">Selecciona un grupo</option>
-            {groups.map((group) => {
-              const busyWith = busyGroups[group.id];
-              return (
-                <option key={group.id} value={group.id} disabled={Boolean(busyWith) && String(group.id) !== groupId}>
-                  {group.name}{busyWith ? ` — ocupado (${busyWith})` : ''}
-                </option>
-              );
-            })}
-          </select>
-        </FormField>
-        <FormField label="Asignatura" htmlFor="schedule-subject" required>
-          <select id="schedule-subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
-            <option value="">Selecciona una asignatura</option>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>{subject.name}</option>
-            ))}
-          </select>
-        </FormField>
+       <FormField label="Grupo" required>
+  <SearchPicker value={groupId} onChange={setGroupId} placeholder="Buscar grupo"
+    options={groups.map((g) => ({
+      id: String(g.id),
+      label: busyGroups[g.id] ? `${g.name} (ocupado: ${busyGroups[g.id]})` : g.name,
+      searchText: g.name,
+      disabled: Boolean(busyGroups[g.id]) && String(g.id) !== groupId,
+    }))} />
+</FormField>
+<FormField label="Asignatura" required>
+  <SearchPicker value={subjectId} onChange={setSubjectId} placeholder="Nombre de la materia"
+    options={subjects.map((s) => ({ id: String(s.id), label: s.name, searchText: s.name }))} />
+</FormField>
       </form>
     </Modal>
   );

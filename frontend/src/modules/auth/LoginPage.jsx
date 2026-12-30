@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext';
 import FormField from '../../components/FormField';
 import { resetDb } from '../../services/mockDb';
 import { getSchoolName } from '../../services/userService';
+import { EMAIL_EXAMPLE } from '../../utils/formatters';
 
 // Demo shortcuts exist only while developing (`npm run dev`); `vite build` removes them.
 const SHOW_DEMO = import.meta.env.DEV;
@@ -15,20 +16,20 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
-  const { signIn, signInDemo } = useAuth();
+ const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (event) => {
+   const handleSubmit = async (event) => {
     event.preventDefault();
-    const result = signIn({ email, password });
+    const result = await signIn({ email, password });
     if (result.error) setError(result.error);
   };
 
-  const handleDemo = (demoEmail) => {
-    const result = signInDemo(demoEmail);
+  const handleDemo = async (demoEmail) => {
+    const result = await signIn({ email: demoEmail, password: 'NovaDemo2026!' });
     if (result.error) setError(result.error);
   };
 
@@ -55,7 +56,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} noValidate>
             {error && <div className="alert" role="alert">{error}</div>}
             <FormField label="Correo electrónico" htmlFor="email">
-              <input id="email" type="email" autoComplete="username" placeholder="nombre@nova.edu"
+              <input id="email" type="email" autoComplete="username" placeholder={EMAIL_EXAMPLE}
                 value={email} onChange={(event) => setEmail(event.target.value)} />
             </FormField>
             <FormField label="Contraseña" htmlFor="password">

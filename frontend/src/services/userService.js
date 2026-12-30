@@ -1,59 +1,45 @@
-import { db, commit, logAction } from './mockDb';
+import { db } from './mockDb';
 
-const MAX_NAME_LENGTH = 60;
+export const getSchoolName = () => import.meta.env.VITE_SCHOOL_NAME || 'C.E.B.G. Aminta Martínez';
 
-export const getSchoolName = () => db.config.escuela;
-
-export const getUserById = (id) => db.usuarios.find((user) => user.id === id) ?? null;
+export const getUserById = (id) => db.users.find((user) => user.id === id) ?? null;
 
 export function getGroupIdsForUser(user) {
-  if (user.rol === 'DOCENTE') {
-    return db.docentesGrupos.filter((row) => row.docenteId === user.id).map((row) => row.grupoId);
+  if (user.role === 'TEACHER') {
+    return db.teacherGroups.filter((row) => row.teacherId === user.id).map((row) => row.groupId);
   }
-  if (user.rol === 'ESTUDIANTE') {
-    return db.estudiantesGrupos.filter((row) => row.estudianteId === user.id).map((row) => row.grupoId);
+  if (user.role === 'STUDENT') {
+    return db.studentGroups.filter((row) => row.studentId === user.id).map((row) => row.groupId);
   }
   return [];
 }
 
 export function getGroupsForUser(user) {
   const groupIds = getGroupIdsForUser(user);
-  return db.grupos.filter((group) => group.activo && groupIds.includes(group.id));
+  return db.groups.filter((group) => group.isActive && groupIds.includes(group.id));
 }
 
 export function getSubjectsForTeacher(teacherId) {
-  const subjectIds = db.docentesAsignaturas
-    .filter((row) => row.docenteId === teacherId)
-    .map((row) => row.asignaturaId);
-  return db.asignaturas.filter((subject) => subject.activo && subjectIds.includes(subject.id));
+  const subjectIds = db.teacherSubjects
+    .filter((row) => row.teacherId === teacherId)
+    .map((row) => row.subjectId);
+  return db.subjects.filter((subject) => subject.isActive && subjectIds.includes(subject.id));
 }
 
 export function getStudentsInGroups(groupIds) {
-  const studentIds = db.estudiantesGrupos
-    .filter((row) => groupIds.includes(row.grupoId))
-    .map((row) => row.estudianteId);
-  return db.usuarios.filter((user) => user.activo && studentIds.includes(user.id));
+  const studentIds = db.studentGroups
+    .filter((row) => groupIds.includes(row.groupId))
+    .map((row) => row.studentId);
+  return db.users.filter((user) => user.isActive && studentIds.includes(user.id));
 }
 
 export function getTeachersInGroups(groupIds) {
-  const teacherIds = db.docentesGrupos
-    .filter((row) => groupIds.includes(row.grupoId))
-    .map((row) => row.docenteId);
-  return db.usuarios.filter((user) => user.activo && teacherIds.includes(user.id));
+  const teacherIds = db.teacherGroups
+    .filter((row) => groupIds.includes(row.groupId))
+    .map((row) => row.teacherId);
+  return db.users.filter((user) => user.isActive && teacherIds.includes(user.id));
 }
-
-export function updateOwnProfile(userId, { nombre, apellido }) {
-  const user = getUserById(userId);
-  const newName = nombre.trim();
-  const newLastName = apellido.trim();
-  if (!user) return { error: 'No se encontró tu cuenta.' };
-  if (!newName || !newLastName) return { error: 'Completa tu nombre y tu apellido.' };
-  if (newName.length > MAX_NAME_LENGTH || newLastName.length > MAX_NAME_LENGTH) {
-    return { error: `El nombre y el apellido admiten hasta ${MAX_NAME_LENGTH} caracteres.` };
-  }
-  user.nombre = newName;
-  user.apellido = newLastName;
-  logAction(user.id, 'EDITAR', 'usuarios', 'Actualizó su perfil', user.id);
-  commit();
-  return { ok: true };
-}
+export const getUserAcademics = async (user) => ({
+  groups: getGroupsForUser(user).map((group) => group.name),
+  subjects: user.role === 'TEACHER' ? getSubjectsForTeacher(user.id).map((subject) => subject.name) : [],
+});

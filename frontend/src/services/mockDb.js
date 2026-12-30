@@ -1,6 +1,6 @@
 import { addDays, getWeekStart, toDateString } from '../utils/formatters';
 
-const STORAGE_KEY = 'nova_mock_db_v6';
+const STORAGE_KEY = 'nova_mock_db_v10';
 const MAX_LOG_ENTRIES = 200;
 const MINUTES_PER_DAY = 1440;
 
@@ -17,8 +17,8 @@ function buildSeed() {
   const nextMonday = addDays(currentMonday, 7);
   const pastMonday = addDays(currentMonday, -7);
 
-  const user = (id, codigo, nombre, apellido, email, rol, activo = true, cedula = null) => ({
-    id, codigo, nombre, apellido, email, rol, activo, cedula, createdAt: daysFromNow(-40 + id),
+  const user = (id, code, firstName, lastName, email, role, isActive = true, nationalId = null) => ({
+    id, code, firstName, lastName, email, role, isActive, nationalId, createdAt: daysFromNow(-40 + id),
   });
   const agenda = (id, teacherId, period, startDate, endDate, isPublished) => ({
     id,
@@ -43,46 +43,48 @@ function buildSeed() {
 
   return {
     config: { escuela: 'C.E.B.G. Aminta Martínez' },
-    usuarios: [
+    users: [
       user(1, 'SA-001', 'Laura', 'Mendoza', 'superadmin@nova.edu', 'SUPERADMIN'),
       user(2, 'ADM-001', 'Carlos', 'Rojas', 'admin@nova.edu', 'ADMIN'),
       user(3, 'ADM-002', 'Marta', 'Quintero', 'marta.quintero@nova.edu', 'ADMIN'),
-      user(4, 'DOC-001', 'Andrés', 'Villarreal', 'andres.villarreal@nova.edu', 'DOCENTE'),
-      user(5, 'DOC-002', 'Sofía', 'Castillo', 'sofia.castillo@nova.edu', 'DOCENTE'),
-      user(6, 'DOC-003', 'Ricardo', 'Batista', 'ricardo.batista@nova.edu', 'DOCENTE'),
-      user(7, 'EST-001', 'Valentina', 'Pérez', 'valentina.perez@nova.edu', 'ESTUDIANTE', true, '8-1024-512'),
-      user(8, 'EST-002', 'Mateo', 'Gómez', 'mateo.gomez@nova.edu', 'ESTUDIANTE', true, '8-1019-284'),
-      user(9, 'EST-003', 'Isabella', 'Chen', 'isabella.chen@nova.edu', 'ESTUDIANTE', true, '8-1015-903'),
-      user(10, 'EST-004', 'Daniel', 'Herrera', 'daniel.herrera@nova.edu', 'ESTUDIANTE', true, '8-1021-337'),
-      user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'ESTUDIANTE', true, '8-998-1402'),
-      user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'ESTUDIANTE', false, '8-1002-719'),
+      user(4, 'DOC-001', 'Andrés', 'Villarreal', 'andres.villarreal@nova.edu', 'TEACHER', true, '8-700-101' ),
+      user(5, 'DOC-002', 'Sofía', 'Castillo', 'sofia.castillo@nova.edu', 'TEACHER', true, '8-700-102'  ),
+      user(6, 'DOC-003', 'Ricardo', 'Batista', 'ricardo.batista@nova.edu', 'TEACHER', true, '8-700-103' ),
+      user(7, 'EST-001', 'Valentina', 'Pérez', 'valentina.perez@nova.edu', 'STUDENT', true, '8-1024-512'),
+      user(8, 'EST-002', 'Mateo', 'Gómez', 'mateo.gomez@nova.edu', 'STUDENT', true, '8-1019-284'),
+      user(9, 'EST-003', 'Isabella', 'Chen', 'isabella.chen@nova.edu', 'STUDENT', true, '8-1015-903'),
+      user(10, 'EST-004', 'Daniel', 'Herrera', 'daniel.herrera@nova.edu', 'STUDENT', true, '8-1021-337'),
+      user(11, 'EST-005', 'Camila', 'Araúz', 'camila.arauz@nova.edu', 'STUDENT', true, '8-998-1402'),
+      user(12, 'EST-006', 'Gabriel', 'Ortiz', 'gabriel.ortiz@nova.edu', 'STUDENT', false, '8-1002-719'),
     ],
-    grupos: [
-      { id: 1, nombre: '10°A', activo: true },
-      { id: 2, nombre: '10°B', activo: true },
-      { id: 3, nombre: '11°A', activo: true },
+   
+
+    groups: [
+      { id: 1, grade: '10', section: 'A', name: '10°A', isActive: true },
+      { id: 2, grade: '10', section: 'B', name: '10°B', isActive: true },
+      { id: 3, grade: '11', section: 'A', name: '11°A', isActive: true },
     ],
-    asignaturas: [
-      { id: 1, nombre: 'Matemáticas', descripcion: 'Álgebra, geometría y trigonometría', activo: true },
-      { id: 2, nombre: 'Español', descripcion: 'Lengua y literatura', activo: true },
-      { id: 3, nombre: 'Ciencias naturales', descripcion: 'Biología, química y física', activo: true },
-      { id: 4, nombre: 'Inglés', descripcion: 'Comunicación en segundo idioma', activo: true },
-      { id: 5, nombre: 'Historia', descripcion: 'Historia de Panamá y universal', activo: false },
+    subjects: [
+      { id: 1, name: 'Matemáticas', isActive: true },
+      { id: 2, name: 'Español', isActive: true },
+      { id: 3, name: 'Ciencias naturales', isActive: true },
+      { id: 4, name: 'Inglés', isActive: true },
+      { id: 5, name: 'Historia', isActive: false },
     ],
-    docentesGrupos: [
-      { docenteId: 4, grupoId: 1 }, { docenteId: 4, grupoId: 2 },
-      { docenteId: 5, grupoId: 2 }, { docenteId: 5, grupoId: 3 },
-      { docenteId: 6, grupoId: 1 }, { docenteId: 6, grupoId: 3 },
+    teacherGroups: [
+      { teacherId: 4, groupId: 1 }, { teacherId: 4, groupId: 2 },
+      { teacherId: 5, groupId: 2 }, { teacherId: 5, groupId: 3 },
+      { teacherId: 6, groupId: 1 }, { teacherId: 6, groupId: 3 },
     ],
-    docentesAsignaturas: [
-      { docenteId: 4, asignaturaId: 1 },
-      { docenteId: 5, asignaturaId: 2 }, { docenteId: 5, asignaturaId: 3 },
-      { docenteId: 6, asignaturaId: 4 },
+    teacherSubjects: [
+      { teacherId: 4, subjectId: 1 },
+      { teacherId: 5, subjectId: 2 }, { teacherId: 5, subjectId: 3 },
+      { teacherId: 6, subjectId: 4 },
     ],
-    estudiantesGrupos: [
-      { estudianteId: 7, grupoId: 1 }, { estudianteId: 8, grupoId: 1 },
-      { estudianteId: 9, grupoId: 2 }, { estudianteId: 10, grupoId: 2 },
-      { estudianteId: 11, grupoId: 3 }, { estudianteId: 12, grupoId: 3 },
+    studentGroups: [
+      { studentId: 7, groupId: 1 }, { studentId: 8, groupId: 1 },
+      { studentId: 9, groupId: 2 }, { studentId: 10, groupId: 2 },
+      { studentId: 11, groupId: 3 }, { studentId: 12, groupId: 3 },
     ],
 
     agendas: [
@@ -123,32 +125,32 @@ function buildSeed() {
       classSlot(6, 5, 3, 1, 4), classSlot(6, 5, 6, 3, 4),
     ],
 
-    anuncios: [
-      { id: 1, autorId: 2, titulo: 'Reunión de padres de familia', contenido: 'La reunión del segundo trimestre será el viernes a las 6:00 p. m. en el auditorio.', publicado: true, fechaCreacion: daysFromNow(-4), fechaPublicacion: daysFromNow(-4), fechaRetiro: null },
-      { id: 2, autorId: 2, titulo: 'Feria de ciencias', contenido: 'Las inscripciones de proyectos abren la próxima semana.', publicado: false, fechaCreacion: daysFromNow(-1), fechaPublicacion: null, fechaRetiro: null },
-      { id: 3, autorId: 3, titulo: 'Jornada de limpieza', contenido: 'La jornada ya se realizó. Gracias a todos por participar.', publicado: true, fechaCreacion: daysFromNow(-10), fechaPublicacion: daysFromNow(-10), fechaRetiro: dateFromToday(-2) },
-      { id: 4, autorId: 2, titulo: 'Uniforme de educación física', contenido: 'A partir del lunes se usará el uniforme completo en las clases de educación física.\nGracias por su colaboración.', publicado: true, fechaCreacion: daysFromNow(-1), fechaPublicacion: daysFromNow(-1), fechaRetiro: dateFromToday(10) },
+    announcementReads: [],
+    announcements: [
+      { id: 1, audience: 'ALL', authorId: 2, title: 'Reunión de padres de familia', content: 'La reunión del segundo trimestre será el viernes a las 6:00 p. m. en el auditorio.', isPublished: true, createdAt: daysFromNow(-4), publishedAt: daysFromNow(-4), expiresAt: null },
+      { id: 2, audience: 'ALL', authorId: 2, title: 'Feria de ciencias', content: 'Las inscripciones de proyectos abren la próxima semana.', isPublished: false, createdAt: daysFromNow(-1), publishedAt: null, expiresAt: null },
+      { id: 3, audience: 'ALL', authorId: 3, title: 'Jornada de limpieza', content: 'La jornada ya se realizó. Gracias a todos por participar.', isPublished: true, createdAt: daysFromNow(-10), publishedAt: daysFromNow(-10), expiresAt: dateFromToday(-2) },
+      { id: 4, audience: 'ALL', authorId: 2, title: 'Uniforme de educación física', content: 'A partir del lunes se usará el uniforme completo en las clases de educación física.\nGracias por su colaboración.', isPublished: true, createdAt: daysFromNow(-1), publishedAt: daysFromNow(-1), expiresAt: dateFromToday(10) },
     ],
-
-    conversaciones: [
+    conversations: [
       { id: 1, createdAt: minutesFromNow(-180), updatedAt: minutesFromNow(-149) },
       { id: 2, createdAt: daysFromNow(-1), updatedAt: daysFromNow(-1) },
     ],
-    conversacionesUsuarios: [
-      { conversacionId: 1, usuarioId: 4 }, { conversacionId: 1, usuarioId: 7 },
-      { conversacionId: 2, usuarioId: 4 }, { conversacionId: 2, usuarioId: 5 },
+    conversationParticipants: [
+      { conversationId: 1, userId: 4 }, { conversationId: 1, userId: 7 },
+      { conversationId: 2, userId: 4 }, { conversationId: 2, userId: 5 },
     ],
-    mensajes: [
-      { id: 1, conversacionId: 1, remitenteId: 7, contenido: 'Profesor Villarreal, ¿el quiz del viernes incluye el tema de hoy?', createdAt: minutesFromNow(-180) },
-      { id: 2, conversacionId: 1, remitenteId: 4, contenido: 'Hola Valentina. No, el quiz cubre solo ecuaciones lineales.', createdAt: minutesFromNow(-150) },
-      { id: 3, conversacionId: 1, remitenteId: 4, contenido: 'Revisa también los ejercicios del 5 al 10 de la guía.', createdAt: minutesFromNow(-149) },
-      { id: 4, conversacionId: 2, remitenteId: 5, contenido: 'Andrés, ¿coordinamos la feria de ciencias con 10°B?', createdAt: daysFromNow(-1) },
+    messages: [
+      { id: 1, conversationId: 1, senderId: 7, content: 'Profesor Villarreal, ¿el quiz del viernes incluye el tema de hoy?', createdAt: minutesFromNow(-180) },
+      { id: 2, conversationId: 1, senderId: 4, content: 'Hola Valentina. No, el quiz cubre solo ecuaciones lineales.', createdAt: minutesFromNow(-150) },
+      { id: 3, conversationId: 1, senderId: 4, content: 'Revisa también los ejercicios del 5 al 10 de la guía.', createdAt: minutesFromNow(-149) },
+      { id: 4, conversationId: 2, senderId: 5, content: 'Andrés, ¿coordinamos la feria de ciencias con 10°B?', createdAt: daysFromNow(-1) },
     ],
-    mensajesLectura: [
-      { mensajeId: 1, usuarioId: 4, leidoAt: minutesFromNow(-170) },
-      { mensajeId: 2, usuarioId: 7, leidoAt: minutesFromNow(-140) },
-      { mensajeId: 3, usuarioId: 7, leidoAt: null },
-      { mensajeId: 4, usuarioId: 4, leidoAt: null },
+    messageReads: [
+      { messageId: 1, userId: 4, readAt: minutesFromNow(-170) },
+      { messageId: 2, userId: 7, readAt: minutesFromNow(-140) },
+      { messageId: 3, userId: 7, readAt: null },
+      { messageId: 4, userId: 4, readAt: null },
     ],
     notificaciones: [
       { id: 1, usuarioId: 7, tipo: 'AGENDA', titulo: 'Nueva agenda de Matemáticas', mensaje: 'Andrés Villarreal publicó una agenda semanal.', leida: false, createdAt: daysFromNow(-1) },
@@ -169,7 +171,7 @@ function buildSeed() {
 function loadDb() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored?.usuarios && stored?.anuncios && stored?.mensajesLectura && stored?.agendaCells && stored?.scheduleBlocks) {
+    if (stored?.users && stored?.announcements && stored?.messageReads && stored?.agendaCells && stored?.scheduleBlocks) {
       return stored;
     }
   } catch {

@@ -1,15 +1,14 @@
 import RolePortal from './RolePortal';
 import AdminDashboard from './AdminDashboard';
-import AnnouncementsAdminPage from '../anuncios/AnnouncementsAdminPage';
-import SubjectsPage from '../asignaturas/SubjectsPage';
-import GroupsPage from '../grupos/GroupsPage';
-import ScheduleAdminPage from '../horarios/ScheduleAdminPage';
-import { StudentsPage, TeachersPage } from '../usuarios/UsersPage';
+import AnnouncementsAdminPage from '../announcements/AnnouncementsAdminPage';
+import SubjectsPage from '../subjects/SubjectsPage';
+import GroupsPage from '../groups/GroupsPage';
+import ScheduleAdminPage from '../schedules/ScheduleAdminPage';
+import AdminUsersPage from '../users/AdminUsersPage';
 
 const SECTIONS = [
   { id: 'home', label: 'Panel', icon: 'home' },
-  { id: 'teachers', label: 'Docentes', icon: 'users' },
-  { id: 'students', label: 'Estudiantes', icon: 'cap' },
+  { id: 'users', label: 'Usuarios', icon: 'users' },
   { id: 'groups', label: 'Grupos', icon: 'layers' },
   { id: 'subjects', label: 'Asignaturas', icon: 'book' },
   { id: 'schedules', label: 'Horario base', icon: 'calendar' },
@@ -18,8 +17,7 @@ const SECTIONS = [
 
 const PAGES = {
   home: AdminDashboard,
-  teachers: TeachersPage,
-  students: StudentsPage,
+  users: AdminUsersPage,
   groups: GroupsPage,
   subjects: SubjectsPage,
   schedules: ScheduleAdminPage,

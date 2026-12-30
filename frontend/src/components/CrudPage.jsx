@@ -7,6 +7,7 @@ import PageHeader from './PageHeader';
 import SearchBox from './SearchBox';
 import { useToast } from './ToastProvider';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { normalizeText } from '../utils/formatters';
 
 const PAGE_SIZE = 15;
 
@@ -18,6 +19,7 @@ export default function CrudPage({
   createdText,
   deletedText = 'Registro eliminado',
   load,
+    serverPaging = false,
   columns,
   tabs,
   searchText,
@@ -29,28 +31,34 @@ export default function CrudPage({
   onSave,
   canDelete,
   onDelete,
-  describeRow = (row) => row.titulo ?? row.nombre ?? `#${row.id}`,
+  describeRow = (row) => row.title ?? row.name ?? row.firstName ?? `#${row.id}`,
   renderActions,
 }) {
   const showToast = useToast();
-  const { data, loading, error, reload } = useAsyncData(load);
   const [tabIndex, setTabIndex] = useState(0);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(undefined);
   const [deleting, setDeleting] = useState(null);
-
+  const { data, loading, error, reload } = useAsyncData(
+    () => (serverPaging ? load({ page, limit: PAGE_SIZE, search: query.trim(), tab: tabs?.[tabIndex] }) : load()),
+    serverPaging ? [page, query, tabIndex] : [],
+  );
+  
   useEffect(() => {
     if (error && data) showToast(error);
   }, [error, data, showToast]);
 
-  const text = query.trim().toLowerCase();
-  const rows = (data ?? []).filter(
-    (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || searchText(row).toLowerCase().includes(text)),
-  );
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const text = normalizeText(query);
+  const rows = serverPaging
+    ? data?.rows ?? []
+    : (data ?? []).filter(
+      (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || normalizeText(searchText(row)).includes(text)),
+    );
+  const total = serverPaging ? data?.total ?? 0 : rows.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
-  const visible = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const visible = serverPaging ? rows : rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasActions = canEdit || Boolean(onDelete) || Boolean(renderActions);
 
   const run = async (action, successText) => {
@@ -100,8 +108,8 @@ export default function CrudPage({
     if (loading && !data) return <EmptyState title="Cargando…" />;
     if (!rows.length) {
       return (
-        <EmptyState title={query ? 'Sin resultados' : `Aún no hay ${title.toLowerCase()}`}>
-          {query ? 'Prueba con otra búsqueda.' : canCreate ? `Crea el primero con el botón «${createLabel}».` : null}
+        <EmptyState title={text ? 'Sin resultados' : `Aún no hay ${title.toLowerCase()}`}>
+  {text ? 'Prueba con otra búsqueda.' : canCreate ? `Crea el primero con el botón «${createLabel}».` : null}
         </EmptyState>
       );
     }
@@ -118,7 +126,7 @@ export default function CrudPage({
           <tbody>
             {visible.map((row) => (
               <tr key={row.id}>
-                {columns.map((column) => <td key={column.label}>{column.render(row, { run })}</td>)}
+                {columns.map((column) => <td key={column.label} data-label={column.label}>{column.render(row, { run })}</td>)}
                 {hasActions && (
                   <td className="r">
                     {renderActions?.(row)}
@@ -171,7 +179,7 @@ export default function CrudPage({
         </div>
         {renderBody()}
         <div className={`foot${pageCount > 1 ? ' with-pager' : ''}`}>
-          <span>{rows.length} {rows.length === 1 ? 'registro' : 'registros'}</span>
+          <span>{total} {total === 1 ? 'registro' : 'registros'}</span>
           {pageCount > 1 && (
             <div className="pager">
               <button type="button" className="btn ghost sm" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</button>
@@ -184,7 +192,7 @@ export default function CrudPage({
 
       {editing !== undefined && (
         <EntityFormModal
-          title={editing ? `Editar ${singular}` : `Nuevo ${singular}`}
+          title={editing ? `Editar ${singular}` : createLabel}
           fields={getFields(editing === null, editing)}
           initialValues={editing ? getInitialValues(editing) : defaults}
           isNew={editing === null}

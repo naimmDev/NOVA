@@ -1,157 +1,118 @@
-import { db, commit, nextId, logAction } from './mockDb';
-import { NOT_ALLOWED, canManageRole, canToggleUser } from './permissions';
-import { getFullName } from '../utils/formatters';
+import { loadCatalog, mutate, request } from './api';
+import { db, commit, nextId } from './mockDb';
 
 export const MIN_PASSWORD_LENGTH = 8;
-const MAX_NAME_LENGTH = 60;
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-const CODE_PREFIXES = { ADMIN: 'ADM', DOCENTE: 'DOC', ESTUDIANTE: 'EST' };
+
+const PAGE_LIMIT = 200;
 const ROLE_NOUNS = {
   SUPERADMIN: 'superadministrador',
   ADMIN: 'administrador',
-  DOCENTE: 'docente',
-  ESTUDIANTE: 'estudiante',
+  TEACHER: 'docente',
+  STUDENT: 'estudiante',
 };
 
-const unique = (ids) => [...new Set(ids ?? [])];
-const namesOf = (items, ids) => items.filter((item) => ids.includes(item.id)).map((item) => item.nombre);
+async function fetchAllUsers() {
+  const users = [];
+  let total = 1;
+  for (let page = 1; users.length < total; page += 1) {
+    const result = await request(`users?page=${page}&limit=${PAGE_LIMIT}`);
+    if (result.error) throw new Error(result.error);
+    if (!result.rows.length) break;
+    users.push(...result.rows);
+    total = result.total;
+  }
+  return users;
+}
 
-// Groups and subjects live in join tables (like the Prisma schema), not inside the user.
-function getAssignments(user) {
-  if (user.rol === 'DOCENTE') {
+// TEMPORARY (until B-08): copies the real accounts into mockDb so the screens that are
+// still simulated see them. Each mock user remembers its real id in `apiId`.
+function mirrorUsers(apiUsers, { complete = true } = {}) {
+    const before = JSON.stringify(db);
+  const rows = apiUsers.map(({ id: apiId, groups, subjects, ...data }) => {
+    let user = db.users.find((item) => item.apiId === apiId)
+      ?? db.users.find((item) => item.email.toLowerCase() === data.email.toLowerCase());
+    if (!user) {
+      user = { id: nextId('users'), createdAt: data.updatedAt };
+      db.users.push(user);
+    }
+    Object.assign(user, data, { apiId });
+
+    const groupIds = groups.map((group) => group.id);
+    const subjectIds = subjects.map((subject) => subject.id);
+    db.teacherGroups = db.teacherGroups.filter((row) => row.teacherId !== user.id);
+    db.teacherSubjects = db.teacherSubjects.filter((row) => row.teacherId !== user.id);
+    db.studentGroups = db.studentGroups.filter((row) => row.studentId !== user.id);
+    if (user.role === 'TEACHER') {
+      groupIds.forEach((groupId) => db.teacherGroups.push({ teacherId: user.id, groupId }));
+      subjectIds.forEach((subjectId) => db.teacherSubjects.push({ teacherId: user.id, subjectId }));
+    } else if (user.role === 'STUDENT') {
+      groupIds.forEach((groupId) => db.studentGroups.push({ studentId: user.id, groupId }));
+    }
+
     return {
-      groupIds: db.docentesGrupos.filter((row) => row.docenteId === user.id).map((row) => row.grupoId),
-      subjectIds: db.docentesAsignaturas.filter((row) => row.docenteId === user.id).map((row) => row.asignaturaId),
+      ...user,
+      groupIds,
+      subjectIds,
+      groupNames: groups.map((group) => group.name),
+      subjectNames: subjects.map((subject) => subject.name),
     };
-  }
-  if (user.rol === 'ESTUDIANTE') {
-    return {
-      groupIds: db.estudiantesGrupos.filter((row) => row.estudianteId === user.id).map((row) => row.grupoId),
-      subjectIds: [],
-    };
-  }
-  return { groupIds: [], subjectIds: [] };
-}
-
-function toRow(user) {
-  const { groupIds, subjectIds } = getAssignments(user);
-  return {
-    ...user,
-    groupIds,
-    subjectIds,
-    groupNames: namesOf(db.grupos, groupIds),
-    subjectNames: namesOf(db.asignaturas, subjectIds),
-  };
-}
-
-function replaceAssignments(user, groupIds, subjectIds) {
-  if (user.rol === 'DOCENTE') {
-    db.docentesGrupos = db.docentesGrupos.filter((row) => row.docenteId !== user.id);
-    db.docentesAsignaturas = db.docentesAsignaturas.filter((row) => row.docenteId !== user.id);
-    groupIds.forEach((grupoId) => db.docentesGrupos.push({ docenteId: user.id, grupoId }));
-    subjectIds.forEach((asignaturaId) => db.docentesAsignaturas.push({ docenteId: user.id, asignaturaId }));
-  } else if (user.rol === 'ESTUDIANTE') {
-    db.estudiantesGrupos = db.estudiantesGrupos.filter((row) => row.estudianteId !== user.id);
-    groupIds.forEach((grupoId) => db.estudiantesGrupos.push({ estudianteId: user.id, grupoId }));
-  }
-}
-
-function nextUserCode(prefix) {
-  const numbers = db.usuarios
-    .filter((user) => user.codigo.startsWith(`${prefix}-`))
-    .map((user) => parseInt(user.codigo.split('-')[1], 10) || 0);
-  return `${prefix}-${String(Math.max(0, ...numbers) + 1).padStart(3, '0')}`;
-}
-
-// New links must point to active items; links that already existed may stay even if inactive.
-const hasInvalidLinks = (items, ids, keptIds) =>
-  ids.some((id) => {
-    const item = items.find((candidate) => candidate.id === id);
-    return !item || (!item.activo && !keptIds.includes(id));
   });
 
-function validateUser(values, existing, groupIds, subjectIds) {
-  const nombre = values.nombre.trim();
-  const apellido = values.apellido.trim();
-  const email = values.email.trim().toLowerCase();
-  const password = values.password ?? '';
+  const real = new Set(rows.map((row) => row.id));
+  if (complete) {
+    db.users.forEach((user) => {
+      if (!real.has(user.id)) user.isActive = false;
+    });
+  }
+    if (JSON.stringify(db) !== before) commit();
+  return rows;
+}
 
-  if (!nombre || !apellido) return 'Completa el nombre y el apellido.';
-  if (nombre.length > MAX_NAME_LENGTH || apellido.length > MAX_NAME_LENGTH) {
-    return `El nombre y el apellido admiten hasta ${MAX_NAME_LENGTH} caracteres.`;
-  }
-  if (!EMAIL_PATTERN.test(email)) return 'Escribe un correo válido, por ejemplo nombre@nova.edu.';
-  if (db.usuarios.some((user) => user.email.toLowerCase() === email && user.id !== existing?.id)) {
-    return 'Ya existe un usuario con ese correo.';
-  }
-  if (!existing && !password) return 'Escribe una contraseña inicial.';
-  if (password && password.length < MIN_PASSWORD_LENGTH) {
-    return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
-  }
-  const kept = existing ? getAssignments(existing) : { groupIds: [], subjectIds: [] };
-  if (hasInvalidLinks(db.grupos, groupIds, kept.groupIds) || hasInvalidLinks(db.asignaturas, subjectIds, kept.subjectIds)) {
-    return 'Alguno de los grupos o asignaturas elegidos no está disponible.';
-  }
-  return '';
+export async function getAssignmentCatalog() {
+  await Promise.all([loadCatalog('groups'), loadCatalog('subjects')]);
+  return { groups: db.groups, subjects: db.subjects };
 }
 
 export async function listUsers(roles) {
-  return db.usuarios
-    .filter((user) => roles.includes(user.rol))
-    .map(toRow)
-    .sort((a, b) => a.codigo.localeCompare(b.codigo));
+  await getAssignmentCatalog();
+  const rows = mirrorUsers(await fetchAllUsers());
+  return rows.filter((row) => roles.includes(row.role)).sort((a, b) => a.code.localeCompare(b.code));
 }
 
-// Options for the "groups" and "subjects" fields of the user forms.
-export async function getAssignmentCatalog() {
-  return {
-    groups: db.grupos.map((group) => ({ ...group })),
-    subjects: db.asignaturas.map((subject) => ({ ...subject })),
-  };
+export async function listUsersPage({ role, page, limit, search }) {
+  await getAssignmentCatalog();
+  const params = new URLSearchParams({ page, limit, search });
+  if (role) params.set('role', role);
+  const result = await request(`users?${params}`);
+  if (result.error) throw new Error(result.error);
+  return { rows: mirrorUsers(result.rows, { complete: false }), total: result.total };
 }
 
 export function saveUser(actor, role, values, userId = null) {
-  if (!canManageRole(actor, role)) return { error: NOT_ALLOWED };
-  const existing = userId ? db.usuarios.find((user) => user.id === userId && user.rol === role) : null;
-  if (userId && !existing) return { error: 'No se encontró la cuenta.' };
+  const existing = userId ? db.users.find((user) => user.id === userId) : null;
+  if (userId && !existing?.apiId) return { error: 'No se encontró la cuenta.' };
 
-  const groupIds = role === 'ADMIN' ? [] : unique(values.groupIds);
-  const subjectIds = role === 'DOCENTE' ? unique(values.subjectIds) : [];
-  const error = validateUser(values, existing, groupIds, subjectIds);
-  if (error) return { error };
-
-  const now = new Date().toISOString();
-  const user = existing ?? {
-    id: nextId('usuarios'),
-    codigo: nextUserCode(CODE_PREFIXES[role]),
-    rol: role,
-    createdAt: now,
+  const body = {
+    firstName: values.firstName.trim(),
+    lastName: values.lastName.trim(),
+    email: values.email.trim(),
+    nationalId: values.nationalId?.trim() || null,
+    password: values.password || undefined,
+    groupIds: role === 'ADMIN' ? [] : values.groupIds,
+    subjectIds: role === 'TEACHER' ? values.subjectIds : [],
+    isActive: Boolean(values.isActive),
+    ...(existing ? { updatedAt: existing.updatedAt } : { role }),
   };
-  Object.assign(user, {
-    nombre: values.nombre.trim(),
-    apellido: values.apellido.trim(),
-    email: values.email.trim().toLowerCase(),
-    activo: Boolean(values.activo),
-    updatedAt: now,
-  });
-  // MOCK: values.password is discarded. The real API hashes it and stores passwordHash (RNF-01).
-  if (!existing) db.usuarios.push(user);
-  replaceAssignments(user, groupIds, subjectIds);
-
-  logAction(actor.id, existing ? 'EDITAR' : 'CREAR', 'usuarios', `${ROLE_NOUNS[role]}: ${getFullName(user)}`, user.id);
-  commit();
-  return { ok: true };
+  return mutate(actor, existing ? `users/${existing.apiId}` : 'users',
+    { method: existing ? 'PUT' : 'POST', body },
+    { action: existing ? 'EDITAR' : 'CREAR', table: 'usuarios', description: `${ROLE_NOUNS[role]}: ${body.firstName} ${body.lastName}` });
 }
 
-export function setUserActive(actor, userId, activo) {
-  const target = db.usuarios.find((user) => user.id === userId);
-  if (!target) return { error: 'No se encontró la cuenta.' };
-  if (!canToggleUser(actor, target)) return { error: NOT_ALLOWED };
-  if (target.activo === activo) return { ok: true };
+export function setUserActive(actor, userId, isActive) {
+  const target = db.users.find((user) => user.id === userId);
+  if (!target?.apiId) return { error: 'No se encontró la cuenta.' };
 
-  target.activo = activo;
-  target.updatedAt = new Date().toISOString();
-  logAction(actor.id, activo ? 'ACTIVAR' : 'DESACTIVAR', 'usuarios', `${ROLE_NOUNS[target.rol]}: ${getFullName(target)}`, target.id);
-  commit();
-  return { ok: true };
+  return mutate(actor, `users/${target.apiId}/status`,
+    { method: 'PATCH', body: { isActive, updatedAt: target.updatedAt } },
+    { action: isActive ? 'ACTIVAR' : 'DESACTIVAR', table: 'usuarios', description: `${ROLE_NOUNS[target.role]}: ${target.firstName} ${target.lastName}` });
 }

@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+let openModalCount = 0;
+
 export default function Modal({ title, onClose, footer, children }) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -14,8 +16,10 @@ export default function Modal({ title, onClose, footer, children }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     const previouslyFocused = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (openModalCount === 0) {
+      document.body.style.overflow = 'hidden';
+    }
+    openModalCount += 1;
     dialog.focus();
 
     const handleKeyDown = (event) => {
@@ -46,7 +50,10 @@ export default function Modal({ title, onClose, footer, children }) {
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      openModalCount = Math.max(0, openModalCount - 1);
+      if (openModalCount === 0) {
+        document.body.style.overflow = '';
+      }
       previouslyFocused?.focus?.();
     };
   }, []);

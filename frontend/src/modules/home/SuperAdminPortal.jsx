@@ -1,8 +1,8 @@
 import RolePortal from './RolePortal';
 import SuperAdminDashboard from './SuperAdminDashboard';
-import AuditLogPage from '../bitacora/AuditLogPage';
-import AllUsersPage from '../usuarios/AllUsersPage';
-import { AdminsPage } from '../usuarios/UsersPage';
+import AuditLogPage from '../audit/AuditLogPage';
+import AllUsersPage from '../users/AllUsersPage';
+import { AdminsPage } from '../users/UsersPage';
 
 const SECTIONS = [
   { id: 'home', label: 'Panel general', icon: 'home' },

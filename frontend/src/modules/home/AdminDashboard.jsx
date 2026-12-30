@@ -9,7 +9,7 @@ import { formatLocalDate } from '../../utils/formatters';
 const describeAnnouncement = (announcement) => {
   if (announcement.status === 'DRAFT') return 'Borrador';
   if (announcement.status === 'EXPIRED') return 'Vencido';
-  return `Publicado el ${formatLocalDate(announcement.fechaPublicacion)}`;
+  return `Publicado el ${formatLocalDate(announcement.publishedAt)}`;
 };
 
 export default function AdminDashboard() {
@@ -39,7 +39,7 @@ export default function AdminDashboard() {
                 <li key={announcement.id}>
                   <span className="dot" />
                   <div>
-                    <p>{announcement.titulo}</p>
+                    <p>{announcement.title}</p>
                     <small>{describeAnnouncement(announcement)}</small>
                   </div>
                 </li>

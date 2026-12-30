@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
-import { getSchoolName } from '../services/userService';
+import { useTheme } from '../hooks/useTheme';
 import { ROLE_LABELS, getFullName, getInitials } from '../utils/formatters';
 
 export default function AppShell({ user, roleLabel, sections, activeId, badges = {}, schoolName, onSignOut, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
   const activeSection = sections.find((section) => section.id === activeId);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
         </div>
         <div className="school">
           <small>Institución</small>
-          <b>{schoolName ?? getSchoolName()}</b>
+          <b>{schoolName}</b>
         </div>
         <nav aria-label="Secciones">
           {sections.map((section) => (
@@ -55,7 +56,7 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
           <span className="avatar">{getInitials(user)}</span>
           <div>
             <b>{getFullName(user)}</b>
-            <small>{ROLE_LABELS[user.rol]}</small>
+            <small>{ROLE_LABELS[user.role]}</small>
           </div>
           <button type="button" className="icon-btn" onClick={onSignOut} title="Cerrar sesión" aria-label="Cerrar sesión">
             <Icon name="logout" />
@@ -78,6 +79,14 @@ export default function AppShell({ user, roleLabel, sections, activeId, badges =
           <span className="date">
             {new Date().toLocaleDateString('es-PA', { weekday: 'long', day: 'numeric', month: 'long' })}
           </span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+          </button>
         </header>
         <section className="view">{children}</section>
       </main>

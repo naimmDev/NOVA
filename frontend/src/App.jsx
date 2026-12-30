@@ -10,14 +10,15 @@ import TeacherPortal from './modules/home/TeacherPortal';
 const PORTALS = {
   SUPERADMIN: SuperAdminPortal,
   ADMIN: AdminPortal,
-  DOCENTE: TeacherPortal,
-  ESTUDIANTE: StudentPortal,
+  TEACHER: TeacherPortal,
+  STUDENT: StudentPortal,
 };
 
 function AppRoutes() {
-  const { user } = useAuth();
+   const { user, loading } = useAuth();
+  if (loading) return <p className="muted" style={{ textAlign: 'center', marginTop: '40vh' }}>Cargando…</p>;
   if (!user) return <LoginPage />;
-  const Portal = PORTALS[user.rol] ?? PendingRoleView;
+  const Portal = PORTALS[user.role] ?? PendingRoleView;
   return <Portal />;
 }
 
