@@ -26,7 +26,7 @@ async function fetchAllUsers() {
 
 // TEMPORARY (until B-08): copies the real accounts into mockDb so the screens that are
 // still simulated see them. Each mock user remembers its real id in `apiId`.
-function mirrorUsers(apiUsers) {
+function mirrorUsers(apiUsers, { complete = true } = {}) {
     const before = JSON.stringify(db);
   const rows = apiUsers.map(({ id: apiId, groups, subjects, ...data }) => {
     let user = db.users.find((item) => item.apiId === apiId)
@@ -59,10 +59,13 @@ function mirrorUsers(apiUsers) {
   });
 
   const real = new Set(rows.map((row) => row.id));
-  db.users.forEach((user) => {
-    if (!real.has(user.id)) user.isActive = false;
-  });
+  if (complete) {
+    db.users.forEach((user) => {
+      if (!real.has(user.id)) user.isActive = false;
+    });
+  }
     if (JSON.stringify(db) !== before) commit();
+  return rows;
   return rows;
 }
 
@@ -75,6 +78,15 @@ export async function listUsers(roles) {
   await getAssignmentCatalog();
   const rows = mirrorUsers(await fetchAllUsers());
   return rows.filter((row) => roles.includes(row.role)).sort((a, b) => a.code.localeCompare(b.code));
+}
+
+export async function listUsersPage({ role, page, limit, search }) {
+  await getAssignmentCatalog();
+  const params = new URLSearchParams({ page, limit, search });
+  if (role) params.set('role', role);
+  const result = await request(`users?${params}`);
+  if (result.error) throw new Error(result.error);
+  return { rows: mirrorUsers(result.rows, { complete: false }), total: result.total };
 }
 
 export function saveUser(actor, role, values, userId = null) {

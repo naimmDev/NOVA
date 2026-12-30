@@ -19,6 +19,7 @@ export default function CrudPage({
   createdText,
   deletedText = 'Registro eliminado',
   load,
+    serverPaging = false,
   columns,
   tabs,
   searchText,
@@ -34,24 +35,30 @@ export default function CrudPage({
   renderActions,
 }) {
   const showToast = useToast();
-  const { data, loading, error, reload } = useAsyncData(load);
   const [tabIndex, setTabIndex] = useState(0);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(undefined);
   const [deleting, setDeleting] = useState(null);
-
+  const { data, loading, error, reload } = useAsyncData(
+    () => (serverPaging ? load({ page, limit: PAGE_SIZE, search: query.trim(), tab: tabs?.[tabIndex] }) : load()),
+    serverPaging ? [page, query, tabIndex] : [],
+  );
+  
   useEffect(() => {
     if (error && data) showToast(error);
   }, [error, data, showToast]);
 
   const text = normalizeText(query);
-  const rows = (data ?? []).filter(
-    (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || normalizeText(searchText(row)).includes(text)),
-  );
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const rows = serverPaging
+    ? data?.rows ?? []
+    : (data ?? []).filter(
+      (row) => (!tabs || tabs[tabIndex].matches(row)) && (!text || normalizeText(searchText(row)).includes(text)),
+    );
+  const total = serverPaging ? data?.total ?? 0 : rows.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
-  const visible = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const visible = serverPaging ? rows : rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasActions = canEdit || Boolean(onDelete) || Boolean(renderActions);
 
   const run = async (action, successText) => {
@@ -172,7 +179,7 @@ export default function CrudPage({
         </div>
         {renderBody()}
         <div className={`foot${pageCount > 1 ? ' with-pager' : ''}`}>
-          <span>{rows.length} {rows.length === 1 ? 'registro' : 'registros'}</span>
+          <span>{total} {total === 1 ? 'registro' : 'registros'}</span>
           {pageCount > 1 && (
             <div className="pager">
               <button type="button" className="btn ghost sm" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</button>

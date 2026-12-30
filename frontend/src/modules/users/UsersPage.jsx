@@ -8,7 +8,7 @@ import { canManageSchedule, canToggleUser } from '../../services/permissions';
 import {
   MIN_PASSWORD_LENGTH,
   getAssignmentCatalog,
-  listUsers,
+  listUsersPage,
   saveUser,
   setUserActive,
 } from '../../services/userAdminService';
@@ -147,9 +147,9 @@ sanitize: onlyNationalId, pattern: NATIONAL_ID, patternError: 'Cédula no válid
       singular={config.singular}
       createLabel={`Nuevo ${config.singular}`}
       createdText={config.createdText}
-      load={() => listUsers([role])}
+            serverPaging
+      load={(params) => listUsersPage({ ...params, role })}
       columns={columns}
-     searchText={(row) => `${getFullName(row)} ${row.email} ${row.code} ${row.nationalId ?? ''}`}
       getFields={getFields}
       defaults={DEFAULT_VALUES}
       getInitialValues={toFormValues}

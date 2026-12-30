@@ -3,17 +3,15 @@ import PersonCell from '../../components/PersonCell';
 import RoleBadge from '../../components/RoleBadge';
 import { ActiveStatusBadge } from '../../components/StatusBadge';
 import { canToggleUser } from '../../services/permissions';
-import { listUsers, setUserActive } from '../../services/userAdminService';
-import { ROLE_LABELS, getFullName } from '../../utils/formatters';
+import { listUsersPage, setUserActive } from '../../services/userAdminService';
+import {getFullName } from '../../utils/formatters';
 import { useAuth } from '../auth/AuthContext';
 
-const ALL_ROLES = Object.keys(ROLE_LABELS);
-
 const TABS = [
-  { label: 'Todos', matches: () => true },
-  { label: 'Administradores', matches: (row) => row.role === 'ADMIN' },
-  { label: 'Docentes', matches: (row) => row.role === 'TEACHER' },
-  { label: 'Estudiantes', matches: (row) => row.role === 'STUDENT' },
+  { label: 'Todos' },
+  { label: 'Administradores', role: 'ADMIN' },
+  { label: 'Docentes', role: 'TEACHER' },
+  { label: 'Estudiantes', role: 'STUDENT' },
 ];
 
 // SuperAdmin view: every account in the system. Read only, except for activating/deactivating.
@@ -46,8 +44,8 @@ export default function AllUsersPage() {
       load={() => listUsers(ALL_ROLES)}
       columns={columns}
       tabs={TABS}
-      searchText={(row) => `${getFullName(row)} ${row.email} ${row.code}`}
-      canCreate={false}
+      serverPaging
+      load={({ tab, ...params }) => listUsersPage({ ...params, role: tab.role })}      canCreate={false}
       canEdit={false}
     />
   );

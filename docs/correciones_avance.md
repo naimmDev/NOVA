@@ -11,6 +11,7 @@
 - [x] C-11: dominio de correo de los mensajes de error unificado.
 - [x] C-13: `AppShell` ya no importa `userService`.
 - [x] C-14: fuentes guardadas en el proyecto.
+- [x] B-03 (usuarios): paginación desde el servidor.
 
 ## Conectado al backend
 - [x] Grupos y asignaturas.
@@ -19,7 +20,7 @@
 - [x] Agenda (docente y estudiante).
 
 ## Pendientes (esperan al backend)
-- [ ] B-03: paginación desde el servidor en las tablas.
+- [ ] B-03 (resto): la bitácora espera su ruta; grupos y asignaturas son listas pequeñas.
 - [ ] B-04: paneles con los endpoints de resumen (Fase 4, Dev 2).
 - [ ] B-07: mensajería en tiempo real (el proxy ya está listo).
 - [ ] C-01: paginación de agendas, mensajes y notificaciones.
@@ -29,8 +30,6 @@
 ## Al final, antes de producción
 - [ ] B-08: quitar `mockDb.js` y los accesos de demostración.
 
-## Pospuesto
-- Pantalla para cambiar la contraseña: por ahora no se hará.
 
 ## Avisos para backend
 - `npm audit` muestra 9 alertas (5 altas, 4 moderadas).
