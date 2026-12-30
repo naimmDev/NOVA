@@ -190,7 +190,7 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
 .modal footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--line);background:var(--p50);border-radius:0 0 18px 18px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
 .form-grid .wide{grid-column:1/-1}
-.toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,20px);background:var(--p900);color:#fff;padding:12px 20px;border-radius:12px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:60;border-left:4px solid var(--s500)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,20px);background:var(--p900);color:#fff;padding:12px 20px;border-radius:12px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:60}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
@@ -282,7 +282,7 @@ button.tgl:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--p200)}
 .composer-alert{margin:12px 18px 0}
 
 /* Notificaciones */
-.notif-list{list-style:none;margin:0;padding:0}
+.notif-list{list-style:none;margin:0;padding:0;overflow:hidden;border-radius:inherit}
 .notif-list li+li .notif{border-top:1px solid var(--line)}
 .notif{display:flex;align-items:flex-start;gap:14px;padding:16px 20px;color:inherit;text-decoration:none}
 .notif:hover{background:var(--p50)}
@@ -413,6 +413,10 @@ button.sched-item:hover{transform:translateY(-2px);box-shadow:0 6px 16px -4px rg
   .sched-long,.sched-n{display:inline}
   .sched-n{display:block;margin-bottom:2px;font-weight:600;opacity:.8}
   .sched-item{min-height:0}
+  .sched-item.assigned{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"block top" "subject subject";align-items:center;gap:6px 10px;padding:10px 12px}
+  .sched-item.assigned .sched-n{grid-area:block;margin:0;font-size:12px;white-space:nowrap}
+  .sched-item.assigned .sched-item-top{grid-area:top;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+  .sched-item.assigned .sched-subject{grid-area:subject;font-size:14px}
   .sched-item.empty{display:flex;align-items:center;gap:8px;padding:8px 10px}
   .sched-item.empty .sched-n{margin:0}
 }
@@ -461,16 +465,23 @@ button.sched-item:hover{transform:translateY(-2px);box-shadow:0 6px 16px -4px rg
 /* ---------- Horario base (admin) ---------- */
 .sched-item.empty.add{cursor:pointer;font-weight:600;font-style:italic;opacity:.8}
 button.sched-item.empty.add:hover{opacity:1;color:var(--p700);background:var(--p50);border-color:var(--p600)}
-.sched-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.sched-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0;flex:1;justify-content:flex-end}
 .sched-pick select{width:auto;min-width:220px;max-width:100%}
+.sched-status{white-space:nowrap}
 .sched-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}
-.sched-foot .status-pill{margin-right:auto}
 .sched-item.assigned{background:var(--p50);border-color:var(--s400);color:var(--ink)}
 .sched-item.assigned .sched-item-top svg{width:14px;height:14px;color:var(--muted);flex:none}
 .sched-badge{background:var(--p700);color:#fff;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .sched-subject{font-weight:700;color:var(--ink)}
 button.sched-item.assigned:hover .sched-item-top svg{color:var(--p700)}
-.sched-hint{background:var(--p50);border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12.5px}
+.sched-subbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--p50)}
+.sched-hint-text{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+@media (max-width:640px){
+  .sched-pick{justify-content:flex-start}
+  .sched-subbar{padding:12px 14px}
+  .sched-foot{justify-content:stretch}
+  .sched-foot .btn{flex:1}
+}
 /* ---------- Mobile ---------- */
 @media (max-width:900px){
   .side{height:100dvh;overflow-y:auto}

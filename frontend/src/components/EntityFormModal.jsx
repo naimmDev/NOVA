@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ConfirmModal from './ConfirmModal';
 import FormField from './FormField';
 import Modal from './Modal';
 
@@ -20,6 +21,7 @@ export default function EntityFormModal({ title, fields, initialValues, isNew, s
   const [values, setValues] = useState(initial);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const isRequired = (field) => field.required === true || (field.required === 'create' && isNew);
   const setValue = (key, value) => setValues((current) => ({ ...current, [key]: value }));
@@ -29,9 +31,12 @@ export default function EntityFormModal({ title, fields, initialValues, isNew, s
       [key]: current[key].includes(id) ? current[key].filter((item) => item !== id) : [...current[key], id],
     }));
 
-      const handleClose = () => {
+  const handleClose = () => {
     const isDirty = snapshot(values) !== snapshot(initial);
-    if (isDirty && !window.confirm('Tienes cambios sin guardar. ¿Quieres descartarlos?')) return;
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
     onClose();
   };
 
@@ -127,22 +132,34 @@ export default function EntityFormModal({ title, fields, initialValues, isNew, s
   );
 
   return (
-   <Modal title={title} onClose={handleClose} footer={footer}>
-      <form id="entity-form" className="form-grid" onSubmit={handleSubmit} noValidate>
-        {fields.map((field) => (
-          <FormField
-            key={field.key}
-            label={field.label}
-            htmlFor={field.type === 'multi' || field.type === 'checkbox' ? undefined : `entity-${field.key}`}
-            required={isRequired(field)}
-            hint={field.hint}
-            wide={field.wide}
-          >
-            {renderControl(field)}
-          </FormField>
-        ))}
-        {error && <div className="alert wide" role="alert">{error}</div>}
-      </form>
-    </Modal>
+    <>
+      <Modal title={title} onClose={handleClose} footer={footer}>
+        <form id="entity-form" className="form-grid" onSubmit={handleSubmit} noValidate>
+          {fields.map((field) => (
+            <FormField
+              key={field.key}
+              label={field.label}
+              htmlFor={field.type === 'multi' || field.type === 'checkbox' ? undefined : `entity-${field.key}`}
+              required={isRequired(field)}
+              hint={field.hint}
+              wide={field.wide}
+            >
+              {renderControl(field)}
+            </FormField>
+          ))}
+          {error && <div className="alert wide" role="alert">{error}</div>}
+        </form>
+      </Modal>
+      {confirmDiscard && (
+        <ConfirmModal
+          title="Descartar cambios"
+          confirmLabel="Descartar"
+          onConfirm={onClose}
+          onClose={() => setConfirmDiscard(false)}
+        >
+          <p>Tienes cambios sin guardar. ¿Quieres descartarlos?</p>
+        </ConfirmModal>
+      )}
+    </>
   );
 }

@@ -167,23 +167,18 @@ export default function ScheduleAdminPage() {
 
   const renderSelect = () => (
     <div className="sched-pick">
-     <span className="muted">{isTeacherView ? 'Docente' : 'Grupo'}:</span>
-<SearchPicker
-  key={view}
-  value={isTeacherView ? activeTeacherId : activeGroupId}
-  placeholder={isTeacherView ? 'Nombre, cédula o código' : 'Grado o grupo, ej. 10'}
-  options={owners.data.map((item) => ({
-    id: item.id,
-    label: `${item.name} (${item.blocksCount} ${item.blocksCount === 1 ? 'bloque' : 'bloques'})`,
-    searchText: `${item.name} ${item.code ?? ''} ${item.nationalId ?? ''}`,
-  }))}
-  onChange={(next) => (isTeacherView ? guard(() => setTeacherId(next)) : setGroupId(next))}
-/>
-   <span className="sched-hint">
-  {isTeacherView
-    ? 'Haz clic en cualquier celda para asignar Grupo + Materia o dejarla libre.'
-    : 'Selecciona un grupo para ver su horario.'}
-</span>
+      <span className="muted">{isTeacherView ? 'Docente' : 'Grupo'}:</span>
+      <SearchPicker
+        key={view}
+        value={isTeacherView ? activeTeacherId : activeGroupId}
+        placeholder={isTeacherView ? 'Nombre, cédula o código' : 'Grado o grupo, ej. 10'}
+        options={owners.data.map((item) => ({
+          id: item.id,
+          label: `${item.name} (${item.blocksCount} ${item.blocksCount === 1 ? 'bloque' : 'bloques'})`,
+          searchText: `${item.name} ${item.code ?? ''} ${item.nationalId ?? ''}`,
+        }))}
+        onChange={(next) => (isTeacherView ? guard(() => setTeacherId(next)) : setGroupId(next))}
+      />
     </div>
   );
 
@@ -205,7 +200,6 @@ export default function ScheduleAdminPage() {
       <>
         <ScheduleBaseGrid cells={teacherCells} onSelect={(dayOfWeek, blockNumber) => setEditingSlot({ dayOfWeek, blockNumber })} />
         <div className="sched-foot">
-          <span className={`status-pill ${isDirty ? 'warn' : 'ok'}`}><i />{isDirty ? 'Cambios sin guardar' : 'Horario guardado'}</span>
           <button type="button" className="btn ghost" disabled={!isDirty || saving} onClick={() => setDraft(null)}>Descartar cambios</button>
           <button type="button" className="btn primary" disabled={!isDirty || saving} onClick={handleSave}>
             {saving ? 'Guardando…' : 'Guardar horario'}
@@ -240,6 +234,21 @@ export default function ScheduleAdminPage() {
           </div>
           {owners.data?.length ? renderSelect() : null}
         </div>
+        {owners.data?.length ? (
+          <div className="sched-subbar">
+            <p className="sched-hint-text">
+              {isTeacherView
+                ? 'Haz clic en cualquier celda para asignar Grupo + Materia o dejarla libre.'
+                : 'Vista de solo lectura con el horario base del grupo seleccionado.'}
+            </p>
+            {isTeacherView && schedule && (
+              <span className={`status-pill sched-status ${isDirty ? 'warn' : 'ok'}`}>
+                <i />
+                {isDirty ? 'Cambios sin guardar' : 'Horario guardado'}
+              </span>
+            )}
+          </div>
+        ) : null}
         {renderBody()}
       </div>
 
