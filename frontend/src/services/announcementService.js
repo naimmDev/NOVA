@@ -27,7 +27,7 @@ export const getActiveAnnouncements = async (user) =>
     .map((item) => ({ ...item, author: getUserById(item.authorId), isRead: hasRead(item.id, user.id) }))
     .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
 
-export function markAnnouncementRead(announcementId, userId) {
+export async function markAnnouncementRead(announcementId, userId) {
   if (hasRead(announcementId, userId)) return;
   db.announcementReads.push({ announcementId, userId, readAt: new Date().toISOString() });
   commit();

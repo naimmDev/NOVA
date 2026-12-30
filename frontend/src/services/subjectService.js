@@ -25,7 +25,7 @@ export async function listSubjects() {
     .sort(byName);
 }
 
-export async  function saveSubject(admin, values, subjectId = null) {
+export async function saveSubject(admin, values, subjectId = null) {
   if (!isAdmin(admin)) return { error: NOT_ALLOWED };
   const existing = subjectId ? db.subjects.find((subject) => subject.id === subjectId) : null;
   if (subjectId && !existing) return { error: 'No se encontró la asignatura.' };

@@ -25,7 +25,7 @@ export function getDisplayName(user) {
   return groups ? `${getFullName(user)} · ${groups}` : getFullName(user);
 }
 
-export async  function getAllowedContacts(user) {
+export async function getAllowedContacts(user) {
   const groupIds = getGroupIdsForUser(user);
   let candidates = [];
   if (user.role === 'STUDENT') candidates = getTeachersInGroups(groupIds);
